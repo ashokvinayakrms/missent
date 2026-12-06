@@ -407,7 +407,7 @@
           </div>
 
           <div class="lg:col-span-2">
-            <button type="submit" class="w-full py-2 px-3 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold shadow-xs transition">
+            <button type="submit" onclick="handleAddBagClosure(event)" class="w-full py-2 px-3 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold shadow-xs transition">
               + Add Bag
             </button>
           </div>
@@ -506,6 +506,7 @@
               title="Must be 2 alphabets, 9 digits, and 2 alphabets (e.g. JR687046747IN)"
               placeholder="e.g. JR687046747IN"
               class="w-full uppercase font-mono bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-navy-800" />
+            <p id="articleDupHint" class="hidden mt-1 text-[11px] font-semibold text-postred-600"></p>
           </div>
 
           <div class="lg:col-span-3 relative" id="correctOfficeWrapper">
@@ -533,7 +534,7 @@
           </div>
 
           <div class="lg:col-span-1">
-            <button type="submit" class="w-full py-2 px-3 rounded-lg bg-navy-800 hover:bg-navy-900 text-white text-sm font-semibold shadow-xs transition">
+            <button type="submit" onclick="handleAddArticle(event)" class="w-full py-2 px-3 rounded-lg bg-navy-800 hover:bg-navy-900 text-white text-sm font-semibold shadow-xs transition">
               + Add
             </button>
           </div>
@@ -547,6 +548,18 @@
             <h3 id="registerTableHeading" class="text-sm font-bold text-navy-900">CHINTHAMANIPATTI S.O — 621301</h3>
           </div>
           <span class="text-xs text-slate-500">Rows 1–25 printed per page in Word/PDF Register</span>
+        </div>
+
+        <!-- Search / Filter -->
+        <div class="px-4 py-2.5 border-b border-slate-200 flex flex-wrap items-center gap-x-3 gap-y-2 bg-white">
+          <input type="search" id="registerSearchInput" autocomplete="off" placeholder="Search article no, office, PIN or address..."
+            class="flex-1 min-w-[200px] bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-navy-800" />
+          <label class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 cursor-pointer select-none">
+            <input type="checkbox" id="registerSearchAll" class="rounded border-slate-300" />
+            Search all offices
+          </label>
+          <button type="button" id="registerSearchClear" class="hidden px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">Clear</button>
+          <span id="registerSearchCount" class="text-xs text-slate-500"></span>
         </div>
 
         <div class="overflow-x-auto">
@@ -913,8 +926,44 @@
       category: "SO",   // 'SO' or 'HO'
       activeTab: "summary",
       selectedOfficeIndex: 0,
+      registerSearch: "",
+      registerSearchAll: false,
       records: {}       // Keyed by office index: { total: "", correct: "", wrong: "", articles: [], bagClosures: [] }
     };
+
+    // Unique id for every new article / bag entry (lets two PCs merge their changes safely)
+    function newItemId() {
+      return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    }
+
+    // Find the same article number already logged anywhere in today's dataset
+    function findDuplicateArticle(articleNo) {
+      const offices = MASTER_OFFICES[state.category];
+      for (let i = 0; i < offices.length; i++) {
+        const list = (state.records[i] && state.records[i].articles) || [];
+        for (let j = 0; j < list.length; j++) {
+          if (String(list[j].articleNo).toUpperCase() === articleNo) {
+            return { officeIdx: i, officeName: offices[i].name, row: j + 1 };
+          }
+        }
+      }
+      return null;
+    }
+
+    // Find the same bag ID already logged anywhere in today's dataset
+    function findDuplicateBag(bagId) {
+      if (!bagId) return null;
+      const offices = MASTER_OFFICES[state.category];
+      for (let i = 0; i < offices.length; i++) {
+        const list = (state.records[i] && state.records[i].bagClosures) || [];
+        for (let j = 0; j < list.length; j++) {
+          if (String(list[j].bagId || "").toUpperCase() === bagId) {
+            return { officeIdx: i, officeName: offices[i].name, row: j + 1 };
+          }
+        }
+      }
+      return null;
+    }
 
     function getLocalTodayISO() {
       const now = new Date();
@@ -1123,7 +1172,7 @@
       }
     }
 
-    function showConfirmModal(title, bodyText, onConfirm) {
+    function showConfirmModal(title, bodyText, onConfirm, okLabel) {
       const modal = document.getElementById("confirmModal");
       const titleEl = document.getElementById("confirmTitle");
       const bodyEl = document.getElementById("confirmBody");
@@ -1133,6 +1182,7 @@
 
       titleEl.textContent = title;
       bodyEl.textContent = bodyText;
+      okBtn.textContent = okLabel || "Confirm";
       modal.classList.remove("hidden");
 
       const cleanup = () => {
@@ -1557,7 +1607,51 @@
       const tbody = document.getElementById("registerTableBody");
       if (!tbody) return;
 
+      const query = (state.registerSearch || "").trim().toUpperCase();
+      const searchAll = Boolean(state.registerSearchAll) && query !== "";
+      const countEl = document.getElementById("registerSearchCount");
+      const clearBtn = document.getElementById("registerSearchClear");
+      if (clearBtn) clearBtn.classList.toggle("hidden", query === "");
+
+      const matches = item => {
+        if (!query) return true;
+        return [item.articleNo, item.correctOffice, item.correctPincode, item.address]
+          .some(v => String(v || "").toUpperCase().includes(query));
+      };
+
+      // ----- Search across ALL offices -----
+      if (searchAll) {
+        const hits = [];
+        offices.forEach((o, oIdx) => {
+          const list = (state.records[oIdx] && state.records[oIdx].articles) || [];
+          list.forEach(item => { if (matches(item)) hits.push({ item, oIdx, o }); });
+        });
+        if (countEl) countEl.textContent = `${hits.length} match${hits.length === 1 ? "" : "es"} in all offices`;
+        if (hits.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="6" class="py-8 px-4 text-center text-slate-400 text-xs sm:text-sm">No article matches "${escapeHtml(state.registerSearch.trim())}" in any office.</td></tr>`;
+          return;
+        }
+        tbody.innerHTML = hits.map((h, n) => `
+          <tr class="${n % 2 === 0 ? 'bg-white' : 'bg-slate-50/70'} hover:bg-navy-50/40">
+            <td class="py-2 px-3 text-center font-semibold text-slate-600 border-r border-slate-200">${n + 1}</td>
+            <td class="py-2 px-3 border-r border-slate-200">
+              <div class="font-mono font-bold text-slate-900">${escapeHtml(h.item.articleNo)}</div>
+              <div class="text-[11px] text-slate-500 font-medium">Source: ${escapeHtml(h.o.name)}</div>
+            </td>
+            <td class="py-2 px-3 font-semibold text-navy-900 border-r border-slate-200">${escapeHtml(h.item.correctOffice)}</td>
+            <td class="py-2 px-3 text-center font-mono font-semibold text-navy-800 border-r border-slate-200">${escapeHtml(h.item.correctPincode)}</td>
+            <td class="py-2 px-3 text-slate-700 border-r border-slate-200">${escapeHtml(h.item.address)}</td>
+            <td class="py-2 px-3 text-center">
+              <button type="button" onclick="jumpToRegisterOffice(${h.oIdx})" class="px-2 py-1 rounded text-xs font-semibold bg-navy-50 text-navy-800 hover:bg-navy-100 border border-navy-100 transition">Open office</button>
+            </td>
+          </tr>
+        `).join("");
+        return;
+      }
+
+      // ----- Selected office (optionally filtered) -----
       if (articles.length === 0) {
+        if (countEl) countEl.textContent = "";
         tbody.innerHTML = `
           <tr>
             <td colspan="6" class="py-8 px-4 text-center text-slate-400 text-xs sm:text-sm">
@@ -1568,8 +1662,17 @@
         return;
       }
 
-      tbody.innerHTML = articles.map((item, aIdx) => `
-        <tr class="${aIdx % 2 === 0 ? 'bg-white' : 'bg-slate-50/70'} hover:bg-navy-50/40">
+      const visible = [];
+      articles.forEach((item, aIdx) => { if (matches(item)) visible.push({ item, aIdx }); });
+      if (countEl) countEl.textContent = query ? `Showing ${visible.length} of ${articles.length}` : "";
+
+      if (visible.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-8 px-4 text-center text-slate-400 text-xs sm:text-sm">No article in <strong>${escapeHtml(off.name)}</strong> matches "${escapeHtml(state.registerSearch.trim())}". Tick "Search all offices" to look everywhere.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = visible.map(({ item, aIdx }, n) => `
+        <tr class="${n % 2 === 0 ? 'bg-white' : 'bg-slate-50/70'} hover:bg-navy-50/40">
           <td class="py-2 px-3 text-center font-semibold text-slate-600 border-r border-slate-200">${aIdx + 1}</td>
           <td class="py-2 px-3 font-mono font-bold text-slate-900 border-r border-slate-200">${escapeHtml(item.articleNo)}</td>
           <td class="py-2 px-3 font-semibold text-navy-900 border-r border-slate-200">${escapeHtml(item.correctOffice)}</td>
@@ -1583,6 +1686,61 @@
           </td>
         </tr>
       `).join("");
+    }
+
+    // Jump from an "all offices" search result to that office's register
+    function jumpToRegisterOffice(idx) {
+      state.registerSearchAll = false;
+      const allBox = document.getElementById("registerSearchAll");
+      if (allBox) allBox.checked = false;
+      state.selectedOfficeIndex = idx;
+      populateRegisterOfficeDropdown();
+      renderRegisterView();
+    }
+
+    // Live search box + live duplicate-barcode hint
+    function setupRegisterSearchAndDuplicateHint() {
+      const searchInput = document.getElementById("registerSearchInput");
+      const allBox = document.getElementById("registerSearchAll");
+      const clearBtn = document.getElementById("registerSearchClear");
+      if (searchInput) {
+        searchInput.addEventListener("input", () => {
+          state.registerSearch = searchInput.value;
+          renderRegisterView();
+        });
+      }
+      if (allBox) {
+        allBox.addEventListener("change", () => {
+          state.registerSearchAll = allBox.checked;
+          renderRegisterView();
+        });
+      }
+      if (clearBtn) {
+        clearBtn.addEventListener("click", () => {
+          state.registerSearch = "";
+          if (searchInput) searchInput.value = "";
+          renderRegisterView();
+          if (searchInput) searchInput.focus();
+        });
+      }
+
+      const artInput = document.getElementById("inputArticleNo");
+      const hint = document.getElementById("articleDupHint");
+      if (artInput && hint) {
+        const refreshHint = () => {
+          const val = artInput.value.trim().toUpperCase();
+          const dup = /^[A-Z]{2}[0-9]{9}[A-Z]{2}$/.test(val) ? findDuplicateArticle(val) : null;
+          if (dup) {
+            hint.textContent = `Already logged in ${dup.officeName} (row ${dup.row}). Adding will ask to replace it.`;
+            hint.classList.remove("hidden");
+          } else {
+            hint.textContent = "";
+            hint.classList.add("hidden");
+          }
+        };
+        artInput.addEventListener("input", refreshHint);
+        artInput.addEventListener("blur", refreshHint);
+      }
     }
 
     function enforceBarcodeFormat(inputEl) {
@@ -1640,21 +1798,73 @@
         return;
       }
 
-      const idx = state.selectedOfficeIndex;
-      const rec = state.records[idx];
-      rec.articles.push({ articleNo, correctOffice, correctPincode, address });
+      const dup = findDuplicateArticle(articleNo);
+      if (dup) {
+        showConfirmModal(
+          "Article Already Logged",
+          `${articleNo} is already logged in ${dup.officeName} (row ${dup.row}). Replace the existing entry with this new one?`,
+          () => commitNewArticle(articleNo, correctOffice, correctPincode, address, true),
+          "Replace"
+        );
+        return;
+      }
+      commitNewArticle(articleNo, correctOffice, correctPincode, address);
+    }
 
-      // Automatically sync Redirected count in Summary if empty or matching previous count
+    // Remove one article from any office and keep that office's summary count in step
+    function removeArticleFromOffice(officeIdx, aIdx) {
+      const rec = state.records[officeIdx];
+      if (!rec || !rec.articles[aIdx]) return;
+      rec.articles.splice(aIdx, 1);
       const newCount = rec.articles.length;
       const prevWrong = parseInt(rec.wrong, 10);
-      if (isNaN(prevWrong) || prevWrong === newCount - 1) {
-        rec.wrong = String(newCount);
+      if (!isNaN(prevWrong) && prevWrong === newCount + 1) {
+        rec.wrong = newCount > 0 ? String(newCount) : "";
         const corVal = parseInt(rec.correct, 10);
-        const totVal = parseInt(rec.total, 10);
-        if (!isNaN(corVal)) {
-          rec.total = String(corVal + newCount);
-        } else if (!isNaN(totVal) && totVal >= newCount) {
-          rec.correct = String(totVal - newCount);
+        if (!isNaN(corVal)) rec.total = String(corVal + newCount);
+      }
+    }
+
+    function commitNewArticle(articleNo, correctOffice, correctPincode, address, replaceExisting = false) {
+      const artInput = document.getElementById("inputArticleNo");
+      const offInput = document.getElementById("inputCorrectOffice");
+      const pinInput = document.getElementById("inputCorrectPincode");
+      const addrInput = document.getElementById("inputAddress");
+
+      const idx = state.selectedOfficeIndex;
+      const rec = state.records[idx];
+      const newItem = { id: newItemId(), articleNo, correctOffice, correctPincode, address };
+
+      let replacedInPlace = false;
+      let replaced = false;
+      if (replaceExisting) {
+        const old = findDuplicateArticle(articleNo);
+        if (old) {
+          replaced = true;
+          if (old.officeIdx === idx) {
+            rec.articles[old.row - 1] = newItem;   // same office: swap in the same row
+            replacedInPlace = true;
+          } else {
+            removeArticleFromOffice(old.officeIdx, old.row - 1);   // other office: move it here
+          }
+        }
+      }
+
+      if (!replacedInPlace) {
+        rec.articles.push(newItem);
+
+        // Automatically sync Redirected count in Summary if empty or matching previous count
+        const newCount = rec.articles.length;
+        const prevWrong = parseInt(rec.wrong, 10);
+        if (isNaN(prevWrong) || prevWrong === newCount - 1) {
+          rec.wrong = String(newCount);
+          const corVal = parseInt(rec.correct, 10);
+          const totVal = parseInt(rec.total, 10);
+          if (!isNaN(corVal)) {
+            rec.total = String(corVal + newCount);
+          } else if (!isNaN(totVal) && totVal >= newCount) {
+            rec.correct = String(totVal - newCount);
+          }
         }
       }
 
@@ -1666,12 +1876,14 @@
       pinInput.value = "";
       addrInput.value = "";
       hideOfficeAutocomplete();
+      const dupHint = document.getElementById("articleDupHint");
+      if (dupHint) { dupHint.textContent = ""; dupHint.classList.add("hidden"); }
 
       populateRegisterOfficeDropdown();
       renderRegisterView();
       updateTotalsAndKPIs();
       artInput.focus();
-      showToast(`Added ${articleNo} to Redirected Register.`, "success");
+      showToast(replaced ? `Replaced ${articleNo} with the new entry.` : `Added ${articleNo} to Redirected Register.`, "success");
     }
 
     function editLoggedArticle(aIdx) {
@@ -1887,15 +2099,44 @@
       }
 
       const closingTime = (timeInput.value || getCurrentTime24()).trim();
+      const dupBag = findDuplicateBag(bagId);
+      if (dupBag) {
+        showConfirmModal(
+          "Bag Already Logged",
+          `Bag ${bagId} is already logged in ${dupBag.officeName} (entry ${dupBag.row}). Replace the existing entry with this new one?`,
+          () => commitNewBag(count, closingTime, bagId, true),
+          "Replace"
+        );
+        return;
+      }
+      commitNewBag(count, closingTime, bagId);
+    }
+
+    function commitNewBag(count, closingTime, bagId, replaceExisting = false) {
+      const countInput = document.getElementById("inputBagCount");
+      const timeInput = document.getElementById("inputBagTime");
+      const bagIdInput = document.getElementById("inputBagRemarks");
+
       const idx = state.selectedOfficeIndex;
       const rec = state.records[idx];
       if (!Array.isArray(rec.bagClosures)) rec.bagClosures = [];
 
-      rec.bagClosures.push({
-        count,
-        time: closingTime,
-        bagId
-      });
+      const newBag = { id: newItemId(), count, time: closingTime, bagId };
+      let replacedBag = false;
+      if (replaceExisting) {
+        const old = findDuplicateBag(bagId);
+        if (old) {
+          replacedBag = true;
+          if (old.officeIdx === idx) {
+            rec.bagClosures[old.row - 1] = newBag;   // same office: swap in the same row
+          } else {
+            state.records[old.officeIdx].bagClosures.splice(old.row - 1, 1);   // other office: move it here
+            reconcileBagSumToSummary(old.officeIdx);
+            rec.bagClosures.push(newBag);
+          }
+        }
+      }
+      if (!replacedBag) rec.bagClosures.push(newBag);
 
       reconcileBagSumToSummary(idx);
       saveCurrentDataset();
@@ -1908,7 +2149,7 @@
       renderBagsView();
       updateTotalsAndKPIs();
       countInput.focus();
-      showToast(`Added bag closure (${count} articles).`, "success");
+      showToast(replacedBag ? `Replaced bag ${bagId} with the new entry.` : `Added bag closure (${count} articles).`, "success");
     }
 
     function editBagClosure(bIdx) {
@@ -2786,6 +3027,7 @@
 
     function initPortal() {
       applyCustomAppIcons();
+      setupRegisterSearchAndDuplicateHint();
       const dateInput = document.getElementById("reportDate");
       const unitSelect = document.getElementById("unitSelect");
       const categorySelect = document.getElementById("categorySelect");
@@ -2872,7 +3114,7 @@
   <script type="module">
     import { initializeApp, getApps, deleteApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { getFirestore, doc, setDoc, onSnapshot, runTransaction } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     const appId = typeof __app_id !== "undefined" ? __app_id : "trichy-2b-audit-portal";
     let db = null;
@@ -2880,6 +3122,93 @@
     let unsubDataset = null;
     let unsubOffices = null;
     let isRemoteApplying = false;
+
+    // ---- Safe multi-PC saving helpers -------------------------------------------------
+    // baseByKey keeps the last version we saw from the cloud for each day/unit/category,
+    // so a save can tell "what I changed" apart from "what another PC changed".
+    const baseByKey = {};
+    let saveQueue = Promise.resolve();
+    let hasPendingRetry = false;
+
+    const cloneJSON = o => JSON.parse(JSON.stringify(o));
+    function canon(v) {
+      if (Array.isArray(v)) return "[" + v.map(canon).join(",") + "]";
+      if (v && typeof v === "object") {
+        return "{" + Object.keys(v).sort().map(k => JSON.stringify(k) + ":" + canon(v[k])).join(",") + "}";
+      }
+      return JSON.stringify(v === undefined ? null : v);
+    }
+    const emptyOffice = () => ({ total: "", correct: "", wrong: "", articles: [], bagClosures: [] });
+    function normalizeOffice(o) {
+      o = o || {};
+      return {
+        total: o.total ?? "",
+        correct: o.correct ?? "",
+        wrong: o.wrong ?? "",
+        articles: Array.isArray(o.articles) ? o.articles : [],
+        bagClosures: Array.isArray(o.bagClosures) ? o.bagClosures : []
+      };
+    }
+    function normalizeAll(records) {
+      const out = {};
+      Object.keys(records || {}).forEach(k => { out[k] = normalizeOffice(records[k]); });
+      return out;
+    }
+    const itemKey = it => (it && it.id) ? "id:" + it.id : "js:" + canon(it);
+
+    // Three-way merge of one list (articles or bags): keeps both PCs' additions,
+    // respects deletions made on either PC, and keeps local edits.
+    function mergeList(base, local, remote) {
+      const baseMap = new Map(base.map(i => [itemKey(i), i]));
+      const localMap = new Map(local.map(i => [itemKey(i), i]));
+      const result = [];
+      const used = new Set();
+      remote.forEach(r => {
+        const k = itemKey(r);
+        if (baseMap.has(k) && !localMap.has(k)) return;            // deleted on this PC
+        used.add(k);
+        if (localMap.has(k)) {
+          const l = localMap.get(k);
+          const b = baseMap.get(k);
+          result.push(b && canon(l) !== canon(b) ? l : r);          // this PC edited it
+        } else {
+          result.push(r);                                            // added on the other PC
+        }
+      });
+      local.forEach(l => {
+        const k = itemKey(l);
+        if (used.has(k)) return;
+        if (baseMap.has(k)) return;                                  // deleted on the other PC
+        result.push(l);                                              // added on this PC
+      });
+      return result;
+    }
+
+    function mergeOffice(b, l, r) {
+      const pick = f => (canon(l[f]) !== canon(b[f]) ? l[f] : r[f]);
+      const m = {
+        total: pick("total"),
+        correct: pick("correct"),
+        wrong: pick("wrong"),
+        articles: mergeList(b.articles, l.articles, r.articles),
+        bagClosures: mergeList(b.bagClosures, l.bagClosures, r.bagClosures)
+      };
+      // Re-balance the summary numbers when the counts were following the lists
+      const inSync = o => (parseInt(o.wrong, 10) || 0) === o.articles.length;
+      if (inSync(l) || inSync(r)) {
+        m.wrong = m.articles.length > 0 ? String(m.articles.length) : m.wrong;
+      }
+      if (m.bagClosures.length > 0) {
+        const sum = m.bagClosures.reduce((a, x) => a + (parseInt(x.count, 10) || 0), 0);
+        m.correct = sum > 0 ? String(sum) : "";
+      }
+      const cor = parseInt(m.correct, 10);
+      const wrg = parseInt(m.wrong, 10);
+      if (!isNaN(cor) || !isNaN(wrg)) {
+        m.total = String((isNaN(cor) ? 0 : cor) + (isNaN(wrg) ? 0 : wrg));
+      }
+      return m;
+    }
 
     function subscribeDataset(docKey) {
       if (unsubDataset) {
@@ -2895,6 +3224,7 @@
           if (snap.exists()) {
             const data = snap.data();
             if (data && data.records) {
+              baseByKey[docKey] = cloneJSON(normalizeAll(data.records));
               isRemoteApplying = true;
               applyParsedRecords(data.records);
               renderAll();
@@ -2911,25 +3241,83 @@
       );
     }
 
-    async function saveDataset(docKey, records) {
+    function saveDataset(docKey, records) {
       if (isRemoteApplying) return;
       if (!db || !auth || !auth.currentUser) {
         updateSyncStatusUI("Not Connected", false);
         return;
       }
+      // Freeze what THIS PC had (and what it started from) at the moment of the change
+      const localCopy = cloneJSON(normalizeAll(records));
+      const baseCopy = cloneJSON(baseByKey[docKey] || {});
+      saveQueue = saveQueue
+        .then(() => commitMerged(docKey, localCopy, baseCopy))
+        .catch(err => console.error("Save queue error:", err));
+    }
+
+    async function commitMerged(docKey, localRecords, baseRecords) {
+      const docRef = doc(db, "artifacts", appId, "public", "data", "audit_datasets", docKey);
+      let mergedNotice = false;
       try {
-        const docRef = doc(db, "artifacts", appId, "public", "data", "audit_datasets", docKey);
-        await setDoc(docRef, {
-          records,
-          updatedAt: new Date().toISOString()
-        }, { merge: true });
+        const finalRecords = await runTransaction(db, async tx => {
+          const snap = await tx.get(docRef);
+          const remoteRecords = snap.exists() && snap.data().records ? normalizeAll(snap.data().records) : {};
+          const out = {};
+          const toWrite = {};
+          mergedNotice = false;
+
+          Object.keys(localRecords).forEach(idx => {
+            const l = localRecords[idx];
+            const b = baseRecords[idx] || emptyOffice();
+            const r = remoteRecords[idx] || emptyOffice();
+            const lJ = canon(l), bJ = canon(b), rJ = canon(r);
+            if (lJ === bJ) {
+              out[idx] = r;                       // nothing changed here: never overwrite the cloud
+            } else if (rJ === bJ || rJ === lJ) {
+              out[idx] = l;                       // only this PC changed it
+            } else {
+              out[idx] = mergeOffice(b, l, r);    // both PCs changed the same office: merge
+              mergedNotice = true;
+            }
+            if (canon(out[idx]) !== rJ) toWrite[idx] = out[idx];
+          });
+
+          if (Object.keys(toWrite).length > 0) {
+            tx.set(docRef, { records: toWrite, updatedAt: new Date().toISOString() }, { merge: true });
+          }
+          return out;
+        });
+
+        baseByKey[docKey] = cloneJSON(finalRecords);
+        hasPendingRetry = false;
         updateSyncStatusUI("Cloud Synced", true);
+
+        if (mergedNotice) {
+          showToast("Another PC changed the same office at the same time. Both sets of changes were merged.", "info");
+          if (typeof getStorageKey === "function" && getStorageKey() === docKey) {
+            isRemoteApplying = true;
+            applyParsedRecords(finalRecords);
+            renderAll();
+            isRemoteApplying = false;
+          }
+        }
       } catch (err) {
         console.error("Firestore save error:", err);
-        updateSyncStatusUI("Save Blocked", false);
-        showToast("Cloud save blocked: " + (err.code || err.message), "error");
+        const offline = err && (err.code === "unavailable" || err.code === "failed-precondition" || !navigator.onLine);
+        if (offline) {
+          hasPendingRetry = true;
+          updateSyncStatusUI("Offline - will retry", false);
+          showToast("No connection. Your change is kept on this screen and will be saved when the internet returns.", "error");
+        } else {
+          updateSyncStatusUI("Save Blocked", false);
+          showToast("Cloud save blocked: " + (err.code || err.message), "error");
+        }
       }
     }
+
+    window.addEventListener("online", () => {
+      if (hasPendingRetry && typeof saveCurrentDataset === "function") saveCurrentDataset();
+    });
 
     async function saveCustomOffices(list) {
       if (!db || !auth || !auth.currentUser) return;
