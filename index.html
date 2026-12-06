@@ -107,11 +107,6 @@
               <p class="text-xs text-navy-100/90">RMS Trichy • Central Region (RO Trichy)</p>
             </div>
           </div>
-
-          <!-- Save Indicator (Mobile) -->
-          <span id="saveBadgeMobile" class="md:hidden inline-flex items-center gap-1.5 text-xs font-medium bg-navy-900/70 text-emerald-300 px-2.5 py-1 rounded-full">
-            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> <span id="syncTextMobile">Cloud Synced</span>
-          </span>
         </div>
 
         <!-- Global Controls: Row 1 (Date, Unit, Office Group) & Row 2 (Status & Action Buttons) -->
@@ -143,11 +138,6 @@
             </div>
           </div>
 
-          <!-- Row 2: Status, App Logo, Backup/Restore & Reset -->
-          <div class="flex flex-wrap items-center gap-1.5">
-            <button id="cloudSetupTriggerBtn" type="button" onclick="openCloudConfigModal()" title="Cloud Sync Status & Configuration" class="inline-flex items-center gap-1.5 text-xs font-medium bg-navy-900/70 hover:bg-navy-700 text-emerald-300 px-2.5 py-1.5 rounded-lg border border-navy-700 transition">
-              <span id="syncStatusDot" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-              <span id="syncTextDesktop">Cloud Synced</span>
           <!-- Row 2: Status, Backup/Restore & Reset -->
           <div class="flex flex-wrap items-center gap-1.5">
             <button id="cloudSetupTriggerBtn" type="button" onclick="openCloudConfigModal()" title="Cloud Sync Status & Configuration" class="inline-flex items-center gap-1.5 text-xs font-medium bg-navy-900/70 hover:bg-navy-700 text-emerald-300 px-2.5 py-1.5 rounded-lg border border-navy-700 transition">
@@ -289,15 +279,10 @@
       <!-- Report Banner Header -->
       <div class="bg-navy-50 border-b border-slate-200 px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <div>
-          <div class="flex flex-wrap items-center gap-2">
-            <h2 id="reportBannerTitle" class="text-sm sm:text-base font-bold text-navy-900">
-              ICH TRICHY/2B - REDIRECTION REPORT FOR THE DATE 06.12.2026
-            </h2>
-            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-navy-100 text-navy-800 border border-navy-200">
-              View Only • Auto-Calculated
-            </span>
-          </div>
-          <p id="reportSubMeta" class="text-xs text-slate-500">26 Sub Offices (SO) • Speed Post Stream • Calculated from Redirected &amp; Correctly Addressed Registers</p>
+          <h2 id="reportBannerTitle" class="text-sm sm:text-base font-bold text-navy-900">
+            ICH TRICHY/2B - REDIRECTION REPORT FOR THE DATE 06.12.2026
+          </h2>
+          <p id="reportSubMeta" class="text-xs text-slate-500">26 Sub Offices (SO) • Speed Post Stream</p>
         </div>
 
         <!-- Quick KPI Strip -->
