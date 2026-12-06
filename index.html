@@ -1,0 +1,3054 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ICH / PH Trichy 2B — Redirection & PIN Code Audit Portal</title>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Progressive Web App (PWA) & Mobile Web App Metadata -->
+  <meta name="theme-color" content="#1F3864" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Trichy 2B Audit" />
+
+  <!-- SheetJS with Styling (xlsx-js-style) for Exact Excel Font, Size, Border & Alignment Export -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+
+  <!-- docx.js for Word (.docx) Export -->
+  <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.min.js"></script>
+
+  <!-- jsPDF & AutoTable for PDF Export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            navy: {
+              900: '#142442',
+              800: '#1F3864',
+              700: '#2A4B85',
+              100: '#E8EEF8',
+              50: '#F4F7FC',
+            },
+            postred: {
+              600: '#C8102E',
+              700: '#A30D25',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Custom scrollbar & numeric input cleanup */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- Toast Notification Banner (Replaces alert/confirm) -->
+  <div id="toastBanner" class="fixed bottom-4 right-4 z-50 hidden max-w-md rounded-xl shadow-lg px-4 py-3 text-sm font-medium text-white transition-all duration-200 flex items-center gap-3">
+    <span id="toastMessage"></span>
+    <button onclick="hideToast()" class="ml-auto text-white/80 hover:text-white font-bold">&times;</button>
+  </div>
+
+  <!-- Confirmation Modal (Replaces window.confirm) -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-5 border border-slate-200">
+      <h3 id="confirmTitle" class="text-base font-bold text-slate-900 mb-1.5">Confirm Action</h3>
+      <p id="confirmBody" class="text-sm text-slate-600 mb-5"></p>
+      <div class="flex justify-end gap-2.5">
+        <button id="confirmCancelBtn" class="px-4 py-2 rounded-lg text-sm font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition">Cancel</button>
+        <button id="confirmOkBtn" class="px-4 py-2 rounded-lg text-sm font-medium bg-postred-600 hover:bg-postred-700 text-white transition">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Header & Control Bar -->
+  <header class="bg-navy-800 text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <!-- Brand / Unit Title -->
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-lg bg-postred-600 flex items-center justify-center font-bold text-white shadow-xs shrink-0">
+              2B
+            </div>
+            <div>
+              <h1 class="text-base sm:text-lg font-bold tracking-tight leading-tight">ICH / PH TRICHY — 2B REDIRECTION AUDIT</h1>
+              <p class="text-[11px] sm:text-xs text-navy-100/90">RMS Trichy • Central Region (RO Trichy)</p>
+            </div>
+          </div>
+
+          <!-- Save Indicator (Mobile) -->
+          <span id="saveBadgeMobile" class="lg:hidden inline-flex items-center gap-1.5 text-[11px] font-medium bg-navy-900/70 text-emerald-300 px-2.5 py-1 rounded-full">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> <span id="syncTextMobile">Connecting...</span>
+          </span>
+        </div>
+
+        <!-- Controls: Date, Unit, Category, Backup/Restore, Reset -->
+        <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
+          <!-- Report Date -->
+          <div class="flex flex-col">
+            <label for="reportDate" class="text-[10px] uppercase tracking-wider text-navy-100/80 font-semibold mb-0.5">Report Date</label>
+            <input type="date" id="reportDate" class="bg-navy-900 border border-navy-700 text-white text-xs sm:text-sm rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-400" />
+          </div>
+
+          <!-- Unit / Stream Selector -->
+          <div class="flex flex-col">
+            <label for="unitSelect" class="text-[10px] uppercase tracking-wider text-navy-100/80 font-semibold mb-0.5">Unit / Stream</label>
+            <select id="unitSelect" class="bg-navy-900 border border-navy-700 text-white text-xs sm:text-sm rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-400">
+              <option value="ICH">ICH TRICHY/2B (Speed Post)</option>
+              <option value="PH">PH TRICHY/2B (Parcel)</option>
+            </select>
+          </div>
+
+          <!-- Office Category Selector -->
+          <div class="flex flex-col col-span-2 sm:col-span-1">
+            <label for="categorySelect" class="text-[10px] uppercase tracking-wider text-navy-100/80 font-semibold mb-0.5">Office Group</label>
+            <select id="categorySelect" class="bg-navy-900 border border-navy-700 text-white text-xs sm:text-sm rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-400">
+              <option value="SO">26 Sub Offices (SO)</option>
+              <option value="HO">8 Head Offices (HO)</option>
+            </select>
+          </div>
+
+          <!-- Status, Install, Backup/Restore & Reset -->
+          <div class="col-span-2 sm:col-span-1 flex flex-wrap items-end justify-between sm:justify-start gap-2 sm:pt-4">
+            <span id="saveBadgeDesktop" class="hidden lg:inline-flex items-center gap-1.5 text-xs font-medium bg-navy-900/70 text-emerald-300 px-2.5 py-1.5 rounded-lg border border-navy-700">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> <span id="syncTextDesktop">Connecting...</span>
+            </span>
+            <button id="installAppBtn" type="button" class="hidden px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white border border-blue-400/50 transition">
+              Install App
+            </button>
+            <button id="exportJsonBtn" type="button" title="Download full day JSON backup" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-navy-900 hover:bg-navy-700 text-slate-200 border border-navy-700 transition">
+              Backup JSON
+            </button>
+            <label for="importJsonInput" title="Restore from JSON backup" class="cursor-pointer px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-navy-900 hover:bg-navy-700 text-slate-200 border border-navy-700 transition">
+              Restore
+              <input type="file" id="importJsonInput" accept=".json,application/json" class="hidden" />
+            </label>
+            <button id="resetDayBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-navy-900 hover:bg-postred-600 text-slate-200 hover:text-white border border-navy-700 transition">
+              Reset Day
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 flex-1 flex flex-col gap-4">
+
+    <!-- Action Bar: Navigation Tabs + Export Downloads -->
+    <div class="bg-white rounded-xl shadow-xs border border-slate-200 p-2.5 sm:p-3 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
+      <!-- Tabs -->
+      <div class="flex flex-wrap rounded-lg bg-slate-100 p-1 gap-1">
+        <button id="tabSummaryBtn" type="button" onclick="switchTab('summary')" class="flex-1 sm:flex-none px-3.5 py-2 rounded-md text-xs sm:text-sm font-semibold bg-navy-800 text-white shadow-xs transition">
+          1. Consolidated Summary
+        </button>
+        <button id="tabRegisterBtn" type="button" onclick="switchTab('register')" class="flex-1 sm:flex-none px-3.5 py-2 rounded-md text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-1.5">
+          <span>2. Redirected Register</span>
+          <span id="totalLoggedPill" class="px-2 py-0.5 text-[11px] rounded-full bg-slate-200 text-slate-700 font-bold">0</span>
+        </button>
+        <button id="tabBagsBtn" type="button" onclick="switchTab('bags')" class="flex-1 sm:flex-none px-3.5 py-2 rounded-md text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-1.5">
+          <span>3. Correctly Addressed Register</span>
+          <span id="totalBagsPill" class="px-2 py-0.5 text-[11px] rounded-full bg-emerald-100 text-emerald-800 font-bold">0</span>
+        </button>
+      </div>
+
+      <!-- Download Buttons -->
+      <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
+        <button type="button" onclick="downloadExcelSummary()" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-emerald-700 hover:bg-emerald-800 text-white shadow-xs transition">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+          <span>Excel Summary (.xlsx)</span>
+        </button>
+
+        <button type="button" onclick="downloadPdfSummary()" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-rose-700 hover:bg-rose-800 text-white shadow-xs transition">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+          <span>PDF Summary (.pdf)</span>
+        </button>
+
+        <button type="button" onclick="downloadWordRegister()" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-blue-700 hover:bg-blue-800 text-white shadow-xs transition">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+          <span id="wordBtnLabel">Word Register (.docx)</span>
+        </button>
+
+        <button type="button" onclick="downloadPdfRegister()" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-900 text-white shadow-xs transition">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+          <span>PDF Register (.pdf)</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- TAB 1: CONSOLIDATED SUMMARY ENTRY -->
+    <section id="summaryView" class="bg-white rounded-xl shadow-xs border border-slate-200 overflow-hidden">
+      <!-- Report Banner Header -->
+      <div class="bg-navy-50 border-b border-slate-200 px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <h2 id="reportBannerTitle" class="text-sm sm:text-base font-bold text-navy-900">
+            ICH TRICHY/2B - REDIRECTION REPORT FOR THE DATE 06.12.2026
+          </h2>
+          <p id="reportSubMeta" class="text-xs text-slate-500">26 Sub Offices (SO) • Speed Post Stream</p>
+        </div>
+
+        <!-- Quick KPI Strip -->
+        <div class="flex items-center gap-3 text-xs">
+          <div class="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5">
+            <span class="text-slate-500">Received:</span>
+            <strong id="kpiReceived" class="text-slate-900 ml-1">0</strong>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5">
+            <span class="text-slate-500">Correct:</span>
+            <strong id="kpiCorrect" class="text-emerald-700 ml-1">0</strong>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5">
+            <span class="text-slate-500">Redirected:</span>
+            <strong id="kpiWrong" class="text-postred-600 ml-1">0</strong>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5">
+            <span class="text-slate-500">Wrong %:</span>
+            <strong id="kpiPct" class="text-navy-800 ml-1">0.00%</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- Responsive Summary Table -->
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse min-w-[820px]">
+          <thead>
+            <tr class="bg-navy-800 text-white text-[11px] uppercase tracking-wider">
+              <th class="py-2.5 px-2.5 text-center w-12 border-r border-navy-700">SL</th>
+              <th class="py-2.5 px-3 border-r border-navy-700">DIVISION</th>
+              <th class="py-2.5 px-3 border-r border-navy-700">OFFICE NAME</th>
+              <th class="py-2.5 px-2.5 text-center w-24 border-r border-navy-700">PINCODE</th>
+              <th class="py-2.5 px-2.5 text-center w-36 border-r border-navy-700">TOTAL ARTICLES RECEIVED</th>
+              <th class="py-2.5 px-2.5 text-center w-36 border-r border-navy-700">CORRECTLY ADDRESSED</th>
+              <th class="py-2.5 px-2.5 text-center w-36 border-r border-navy-700">WRONGLY ADDRESSED (REDIRECTED)</th>
+              <th class="py-2.5 px-2.5 text-center w-28 border-r border-navy-700">% WRONG PINCODE</th>
+              <th class="py-2.5 px-3 text-center w-44">QUICK LOGGING</th>
+            </tr>
+          </thead>
+          <tbody id="summaryTableBody" class="divide-y divide-slate-200 text-xs sm:text-sm">
+            <!-- Dynamically populated -->
+          </tbody>
+          <tfoot>
+            <tr class="bg-navy-100/80 font-bold text-navy-900 text-xs sm:text-sm border-t-2 border-navy-800">
+              <td colspan="4" class="py-3 px-3 text-center tracking-wide border-r border-slate-300">TOTAL</td>
+              <td id="footTotalReceived" class="py-3 px-2.5 text-center border-r border-slate-300">0</td>
+              <td id="footTotalCorrect" class="py-3 px-2.5 text-center text-emerald-800 border-r border-slate-300">0</td>
+              <td id="footTotalWrong" class="py-3 px-2.5 text-center text-postred-700 border-r border-slate-300">0</td>
+              <td id="footTotalPct" class="py-3 px-2.5 text-center border-r border-slate-300">0.00%</td>
+              <td id="footTotalLogged" class="py-3 px-3 text-center text-xs text-slate-700">0 Logged</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 3: CORRECTLY ADDRESSED REGISTER (BAG CLOSURES LOG) -->
+    <section id="bagsView" class="hidden flex-col gap-4">
+      <div class="bg-white rounded-xl shadow-xs border border-slate-200 p-4">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 pb-3.5 mb-3.5 border-b border-slate-200">
+          <div class="flex-1 relative" id="bagOfficeSearchWrapper">
+            <label for="bagOfficeSearchInput" class="block text-xs font-bold uppercase tracking-wider text-emerald-800 mb-1">
+              Select Office for Correctly Addressed Register
+            </label>
+            <div class="relative w-full md:max-w-lg">
+              <input type="text" id="bagOfficeSearchInput" autocomplete="off"
+                placeholder="Type office name, letters, PIN code, or division..."
+                class="w-full uppercase bg-slate-50 border border-slate-300 rounded-lg pl-3 pr-16 py-2 text-sm font-semibold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-700" />
+              <div class="absolute inset-y-0 right-1.5 flex items-center gap-1">
+                <button type="button" id="clearBagOfficeBtn" title="Clear & Search All"
+                  class="px-1.5 py-0.5 rounded text-xs font-bold text-slate-400 hover:text-postred-600 hover:bg-slate-200/70 transition">
+                  &times;
+                </button>
+                <button type="button" id="toggleBagOfficeBtn" title="Show All Offices"
+                  class="p-1 rounded text-slate-500 hover:text-emerald-800 hover:bg-slate-200/70 transition">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <!-- Instant Office Autocomplete Dropdown -->
+            <div id="bagOfficeAutocompleteList"
+              class="hidden absolute left-0 right-0 md:max-w-lg top-full mt-1 z-40 bg-white border border-slate-300 rounded-xl shadow-xl max-h-72 overflow-y-auto divide-y divide-slate-100">
+            </div>
+          </div>
+
+          <!-- Selected Office Bag Closure Counter Pill -->
+          <div class="flex items-center gap-3 bg-emerald-50/80 border border-emerald-200 rounded-xl px-3.5 py-2">
+            <div>
+              <div class="text-[11px] text-slate-500 font-medium">Bags Closed Today</div>
+              <div id="bagOfficeClosedCount" class="text-base font-bold text-navy-900">0 Bags</div>
+            </div>
+            <div class="h-7 w-px bg-slate-300"></div>
+            <div>
+              <div class="text-[11px] text-slate-500 font-medium">Total Correctly Addressed</div>
+              <div id="bagOfficeCorrectSum" class="text-base font-bold text-emerald-700">0 Articles</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Bag Closure Entry Form -->
+        <form id="bagClosureForm" onsubmit="handleAddBagClosure(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
+          <div class="lg:col-span-3">
+            <label for="inputBagCount" class="block text-xs font-semibold text-slate-700 mb-1">ARTICLES IN CLOSED BAG *</label>
+            <input type="number" id="inputBagCount" required min="1" inputmode="numeric" placeholder="e.g. 42"
+              class="w-full font-mono font-bold text-emerald-900 bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-700" />
+          </div>
+
+          <div class="lg:col-span-3">
+            <label for="inputBagTime" class="block text-xs font-semibold text-slate-700 mb-1">CLOSING TIME</label>
+            <input type="time" id="inputBagTime"
+              class="w-full font-mono bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-700" />
+          </div>
+
+          <div class="lg:col-span-4">
+            <label for="inputBagRemarks" class="block text-xs font-semibold text-slate-700 mb-1">BAG ID (3 LETTERS + 10 DIGITS) <span class="text-[10px] font-normal text-slate-500">(OPTIONAL)</span></label>
+            <input type="text" id="inputBagRemarks" maxlength="13" pattern="[A-Za-z]{3}[0-9]{10}"
+              title="Must be 3 alphabets followed by 10 digits (e.g. EBP0012345678)"
+              placeholder="e.g. EBP0012345678"
+              class="w-full uppercase font-mono bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-700" />
+          </div>
+
+          <div class="lg:col-span-2">
+            <button type="submit" class="w-full py-2 px-3 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold shadow-xs transition">
+              + Add Bag
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Logged Bag Closures Table for Selected Office -->
+      <div class="bg-white rounded-xl shadow-xs border border-slate-200 overflow-hidden">
+        <div class="bg-emerald-50/70 border-b border-slate-200 px-4 py-2.5 flex items-center justify-between">
+          <div>
+            <h3 id="bagTableHeading" class="text-sm font-bold text-navy-900">CHINTHAMANIPATTI S.O — 621301</h3>
+          </div>
+          <span class="text-xs text-slate-500">Every closed bag entry automatically sums into Summary "Correctly Addressed"</span>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse min-w-[560px]">
+            <thead>
+              <tr class="bg-emerald-800 text-white text-[11px] uppercase tracking-wider">
+                <th class="py-2.5 px-3 text-center w-20 border-r border-emerald-700">BAG SL</th>
+                <th class="py-2.5 px-3 text-center w-36 border-r border-emerald-700">CLOSING TIME</th>
+                <th class="py-2.5 px-3 text-center w-44 border-r border-emerald-700">ARTICLES COUNT</th>
+                <th class="py-2.5 px-3 border-r border-emerald-700">BAG ID / DESPATCH REMARKS</th>
+                <th class="py-2.5 px-3 text-center w-32">ACTION</th>
+              </tr>
+            </thead>
+            <tbody id="bagTableBody" class="divide-y divide-slate-200 text-xs sm:text-sm">
+              <!-- Populated dynamically -->
+            </tbody>
+            <tfoot>
+              <tr class="bg-emerald-50 font-bold text-emerald-950 text-xs sm:text-sm border-t-2 border-emerald-800">
+                <td colspan="2" class="py-2.5 px-3 text-center border-r border-slate-300">TOTAL CORRECTLY ADDRESSED</td>
+                <td id="bagTableTotalCell" class="py-2.5 px-3 text-center font-mono text-base border-r border-slate-300">0</td>
+                <td colspan="2" class="py-2.5 px-3 text-xs font-normal text-slate-600">Auto-synced with Consolidated Summary & Total Received</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: REDIRECTED ARTICLES REGISTER -->
+    <section id="registerView" class="hidden flex-col gap-4">
+      <!-- Office Selector & Quick Entry Form Card -->
+      <div class="bg-white rounded-xl shadow-xs border border-slate-200 p-4">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 pb-3.5 mb-3.5 border-b border-slate-200">
+          <div class="flex-1 relative" id="sourceOfficeSearchWrapper">
+            <label for="registerOfficeSearchInput" class="block text-xs font-bold uppercase tracking-wider text-navy-800 mb-1">
+              Select Office for Redirected Article Entry
+            </label>
+            <div class="relative w-full md:max-w-lg">
+              <input type="text" id="registerOfficeSearchInput" autocomplete="off"
+                placeholder="Type office name, letters, PIN code, or division..."
+                class="w-full uppercase bg-slate-50 border border-slate-300 rounded-lg pl-3 pr-16 py-2 text-sm font-semibold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-navy-800" />
+              <div class="absolute inset-y-0 right-1.5 flex items-center gap-1">
+                <button type="button" id="clearSourceOfficeBtn" title="Clear & Search All"
+                  class="px-1.5 py-0.5 rounded text-xs font-bold text-slate-400 hover:text-postred-600 hover:bg-slate-200/70 transition">
+                  &times;
+                </button>
+                <button type="button" id="toggleSourceOfficeBtn" title="Show All Offices"
+                  class="p-1 rounded text-slate-500 hover:text-navy-800 hover:bg-slate-200/70 transition">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <!-- Instant Source Office Autocomplete Dropdown -->
+            <div id="sourceOfficeAutocompleteList"
+              class="hidden absolute left-0 right-0 md:max-w-lg top-full mt-1 z-40 bg-white border border-slate-300 rounded-xl shadow-xl max-h-72 overflow-y-auto divide-y divide-slate-100">
+            </div>
+          </div>
+
+          <!-- Selected Office Counter Pill -->
+          <div class="flex items-center gap-3 bg-navy-50 border border-navy-100 rounded-xl px-3.5 py-2">
+            <div>
+              <div class="text-[11px] text-slate-500 font-medium">Logged in Register</div>
+              <div id="regOfficeLoggedCount" class="text-base font-bold text-navy-800">0 Articles</div>
+            </div>
+            <div class="h-7 w-px bg-slate-300"></div>
+            <div>
+              <div class="text-[11px] text-slate-500 font-medium">Summary Redirected</div>
+              <div id="regOfficeSummaryWrong" class="text-base font-bold text-postred-600">0 Articles</div>
+            </div>
+            <button id="syncWrongCountBtn" type="button" onclick="syncRegisterCountToSummary()" class="hidden ml-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-600 hover:bg-amber-700 text-white transition">
+              Sync Count
+            </button>
+          </div>
+        </div>
+
+        <!-- Quick Entry Form -->
+        <form id="articleEntryForm" onsubmit="handleAddArticle(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
+          <div class="lg:col-span-3">
+            <label for="inputArticleNo" class="block text-xs font-semibold text-slate-700 mb-1">ARTICLE NO * <span class="text-[10px] font-normal text-slate-500">(2 Letters + 9 Digits + 2 Letters)</span></label>
+            <input type="text" id="inputArticleNo" required maxlength="13" pattern="[A-Za-z]{2}[0-9]{9}[A-Za-z]{2}"
+              title="Must be 2 alphabets, 9 digits, and 2 alphabets (e.g. JR687046747IN)"
+              placeholder="e.g. JR687046747IN"
+              class="w-full uppercase font-mono bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-navy-800" />
+          </div>
+
+          <div class="lg:col-span-3 relative" id="correctOfficeWrapper">
+            <label for="inputCorrectOffice" class="block text-xs font-semibold text-slate-700 mb-1">
+              CORRECT DELIVERY OFFICE * <span id="activeDirBadge" class="ml-1 text-[10px] font-bold text-navy-800 bg-navy-100 px-1.5 py-0.5 rounded">Speed Directory (212)</span>
+            </label>
+            <input type="text" id="inputCorrectOffice" required autocomplete="off" placeholder="Type delivery office, village or PIN..."
+              class="w-full uppercase bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-navy-800" />
+            <!-- Instant Autocomplete Dropdown -->
+            <div id="officeAutocompleteList"
+              class="hidden absolute left-0 right-0 top-full mt-1 z-40 bg-white border border-slate-300 rounded-xl shadow-xl max-h-64 overflow-y-auto divide-y divide-slate-100">
+            </div>
+          </div>
+
+          <div class="lg:col-span-2">
+            <label for="inputCorrectPincode" class="block text-xs font-semibold text-slate-700 mb-1">CORRECT PINCODE *</label>
+            <input type="text" id="inputCorrectPincode" required pattern="\d{6}" maxlength="6" inputmode="numeric" placeholder="639119"
+              class="w-full font-mono bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-navy-800" />
+          </div>
+
+          <div class="lg:col-span-3">
+            <label for="inputAddress" class="block text-xs font-semibold text-slate-700 mb-1">ADDRESS *</label>
+            <input type="text" id="inputAddress" required placeholder="VILLAGE / STREET, TALUK"
+              class="w-full uppercase bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-navy-800" />
+          </div>
+
+          <div class="lg:col-span-1">
+            <button type="submit" class="w-full py-2 px-3 rounded-lg bg-navy-800 hover:bg-navy-900 text-white text-sm font-semibold shadow-xs transition">
+              + Add
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Logged Articles Table for Selected Office -->
+      <div class="bg-white rounded-xl shadow-xs border border-slate-200 overflow-hidden">
+        <div class="bg-navy-50 border-b border-slate-200 px-4 py-2.5 flex items-center justify-between">
+          <div>
+            <h3 id="registerTableHeading" class="text-sm font-bold text-navy-900">CHINTHAMANIPATTI S.O — 621301</h3>
+          </div>
+          <span class="text-xs text-slate-500">Rows 1–25 printed per page in Word/PDF Register</span>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse min-w-[640px]">
+            <thead>
+              <tr class="bg-navy-800 text-white text-[11px] uppercase tracking-wider">
+                <th class="py-2.5 px-3 text-center w-16 border-r border-navy-700">SL NO</th>
+                <th class="py-2.5 px-3 w-44 border-r border-navy-700">ARTICLE NO</th>
+                <th class="py-2.5 px-3 w-52 border-r border-navy-700">CORRECT DELIVERY OFFICE</th>
+                <th class="py-2.5 px-3 text-center w-36 border-r border-navy-700">CORRECT PINCODE</th>
+                <th class="py-2.5 px-3 border-r border-navy-700">ADDRESS</th>
+                <th class="py-2.5 px-3 text-center w-28">ACTION</th>
+              </tr>
+            </thead>
+            <tbody id="registerTableBody" class="divide-y divide-slate-200 text-xs sm:text-sm">
+              <!-- Populated dynamically -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. MASTER OFFICE LISTS (EXACT ORDER, DIVISIONS, NAMES, AND PIN CODES)
+    // =========================================================================
+    const MASTER_OFFICES = {
+      SO: [
+        { sl: 1, division: "Karur Division", name: "Chinthamanipatti S.O", pincode: "621301" },
+        { sl: 2, division: "Karur Division", name: "Thiagesaralai S.O", pincode: "621312" },
+        { sl: 3, division: "Karur Division", name: "Elangakurichi S.O", pincode: "621302" },
+        { sl: 4, division: "Karur Division", name: "Thogaimalai S.O", pincode: "621313" },
+        { sl: 5, division: "Karur Division", name: "Palakurichi S.O", pincode: "621308" },
+        { sl: 6, division: "Karur Division", name: "Vaiganallur S.O", pincode: "639120" },
+        { sl: 7, division: "Karur Division", name: "Marudur S.O", pincode: "639107" },
+        { sl: 8, division: "Karur Division", name: "Kovilpatti S.O", pincode: "621305" },
+        { sl: 9, division: "Karur Division", name: "Pugalur Sugar Factory S.O", pincode: "639113" },
+        { sl: 10, division: "Perambalur Division", name: "Minsuritti SO", pincode: "612903" },
+        { sl: 11, division: "Perambalur Division", name: "Gangaikondacholapuram SO", pincode: "612901" },
+        { sl: 12, division: "Perambalur Division", name: "Cement Nagar Dalavoy SO", pincode: "621730" },
+        { sl: 13, division: "Perambalur Division", name: "Asaveerankudikadu SO", pincode: "621719" },
+        { sl: 14, division: "Perambalur Division", name: "Mathur SO Ariyalur", pincode: "621709" },
+        { sl: 15, division: "Pudukkottai Division", name: "Cauvery Nagar S.O", pincode: "622501" },
+        { sl: 16, division: "Pudukkottai Division", name: "Virachilai S.O", pincode: "622412" },
+        { sl: 17, division: "Pudukkottai Division", name: "Kulathur S.O Pudukkottai", pincode: "622504" },
+        { sl: 18, division: "Pudukkottai Division", name: "Konapet S.O", pincode: "622503" },
+        { sl: 19, division: "Pudukkottai Division", name: "Ponbethi S.O", pincode: "614629" },
+        { sl: 20, division: "Pudukkottai Division", name: "Viralimalai S.O", pincode: "621316" },
+        { sl: 21, division: "Pudukkottai Division", name: "Vayalogam S.O", pincode: "622104" },
+        { sl: 22, division: "Pudukkottai Division", name: "Nachandupatti S.O", pincode: "622404" },
+        { sl: 23, division: "Srirangam Division", name: "Pagalavadi S.O", pincode: "621014" },
+        { sl: 24, division: "Srirangam Division", name: "Gunasilam S.O", pincode: "621204" },
+        { sl: 25, division: "Srirangam Division", name: "Kannanur S.O", pincode: "621206" },
+        { sl: 26, division: "Tiruchirappalli Division", name: "Kallakudi TR SO", pincode: "621651" }
+      ],
+      HO: [
+        { sl: 1, division: "Tiruchirappalli Division", name: "Tiruchirapalli HO", pincode: "620001" },
+        { sl: 2, division: "Karur Division", name: "Karur HO", pincode: "639001" },
+        { sl: 3, division: "Karur Division", name: "Kulithalai HO", pincode: "639104" },
+        { sl: 4, division: "Perambalur Division", name: "Perambalur HO", pincode: "621212" },
+        { sl: 5, division: "Pudukkottai Division", name: "Pudukkottai HO", pincode: "622001" },
+        { sl: 6, division: "Srirangam Division", name: "Srirangam HO", pincode: "620006" },
+        { sl: 7, division: "Srirangam Division", name: "Turaiyur HO", pincode: "621010" },
+        { sl: 8, division: "Tiruchirappalli Division", name: "Lalgudi HO", pincode: "621601" }
+      ]
+    };
+
+    // Exact 212-Office Master Directory (8 HOs + 204 SOs) in ascending PIN code order
+    const MASTER_212_OFFICES = [
+      { sl: 1, pincode: "612901", speedOffice: "GANGAIKONDACHOLAPURAM SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "G.K.PURAM GK PURAM PILLAIPALAIAM" },
+      { sl: 2, pincode: "612902", speedOffice: "KODALIKARUPPUR SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "KODALIKARUPPUR" },
+      { sl: 3, pincode: "612903", speedOffice: "MINSURUTTI SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "MEENSURUTTI" },
+      { sl: 4, pincode: "612904", speedOffice: "THATHAMPETTAI PALUR SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "T. PALUR T PALUR" },
+      { sl: 5, pincode: "612905", speedOffice: "ULKOTTAI SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "UTKOTTAI AYUTHAKALAM AMANAKANTHONDI KARADANKONDAN THOTTIKULAM" },
+      { sl: 6, pincode: "612906", speedOffice: "MELANIKUZHI SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "MELANIKULI PAPAKUDI PAPPAKUDI KADUVETTI PADAINILAI VANGUDI" },
+      { sl: 7, pincode: "614616", speedOffice: "ARANTHANGI SO", division: "Pudukkottai", type: "SO", keywords: "ARANTHANGI" },
+      { sl: 8, pincode: "614617", speedOffice: "AMMAPATTINAM SO", division: "Pudukkottai", type: "SO", keywords: "AMMAPATTINAM" },
+      { sl: 9, pincode: "614618", speedOffice: "TIRUPPERUNTHURAI SO", division: "Pudukkottai", type: "SO", keywords: "AVUDAIYARKOIL TIRUPPERUNTHURAI" },
+      { sl: 10, pincode: "614619", speedOffice: "KOTTAIPATTINAM SO", division: "Pudukkottai", type: "SO", keywords: "KOTTAIPATTINAM" },
+      { sl: 11, pincode: "614620", speedOffice: "MANAMELKUDI SO", division: "Pudukkottai", type: "SO", keywords: "MANAMELKUDI" },
+      { sl: 12, pincode: "614621", speedOffice: "MIMISAL SO", division: "Pudukkottai", type: "SO", keywords: "MIMISAL" },
+      { sl: 13, pincode: "614622", speedOffice: "ARAYAPATTI SO", division: "Pudukkottai", type: "SO", keywords: "ARAYAPATTI SILATTUR" },
+      { sl: 14, pincode: "614624", speedOffice: "KEERAMANGALAM SO", division: "Pudukkottai", type: "SO", keywords: "KEERAMANGALAM" },
+      { sl: 15, pincode: "614629", speedOffice: "PONBETHI SO", division: "Pudukkottai", type: "SO", keywords: "PONBETHI" },
+      { sl: 16, pincode: "614630", speedOffice: "ATTANI SO", division: "Pudukkottai", type: "SO", keywords: "ATTANI" },
+      { sl: 17, pincode: "614801", speedOffice: "ARASARKULAM SO", division: "Pudukkottai", type: "SO", keywords: "ARASARKULAM" },
+      { sl: 18, pincode: "614805", speedOffice: "SUBRAMANIAPURAM SO", division: "Pudukkottai", type: "SO", keywords: "AMARASIMHENDRAPURAM SUBRAMANIAPURAM" },
+      { sl: 19, pincode: "620001", speedOffice: "TIRUCHIRAPPALLI HO", division: "Tiruchirappalli", type: "HO", keywords: "TRICHY HO CANTONMENT JUNCTION PALAKARAI" },
+      { sl: 20, pincode: "620002", speedOffice: "TEPPAKULAM SO", division: "Tiruchirappalli", type: "SO", keywords: "TEPPAKULAM CHINTHAMANI ROCKFORT" },
+      { sl: 21, pincode: "620003", speedOffice: "WORIUR SO", division: "Tiruchirappalli", type: "SO", keywords: "WORAIYUR WORIUR PUTHUR" },
+      { sl: 22, pincode: "620004", speedOffice: "GOLDEN ROCK SO", division: "Tiruchirappalli", type: "SO", keywords: "PONMALAI GOLDEN ROCK" },
+      { sl: 23, pincode: "620005", speedOffice: "THIRUVANAIKOIL SO", division: "Tiruchirappalli", type: "SO", keywords: "THIRUVANAIKAVAL KONDAIYAMPETTAI" },
+      { sl: 24, pincode: "620006", speedOffice: "SRIRANGAM HO", division: "Srirangam", type: "HO", keywords: "SRIRANGAM" },
+      { sl: 25, pincode: "620007", speedOffice: "DELIVERY CENTRE KK NAGAR SO", parcelOffice: "DELIVERY CENTRE KK NAGAR SO", division: "Tiruchirappalli", type: "SO", keywords: "AIRPORT SEMBATTU DELIVERY CENTRE KK NAGAR" },
+      { sl: 26, pincode: "620008", speedOffice: "TIRUCHIRAPPALLI FORT SO", parcelOffice: "TIRUCHIRAPPALLI HO", division: "Tiruchirappalli", type: "SO", keywords: "FORT GANDHI MARKET VARAGANERI" },
+      { sl: 27, pincode: "620009", speedOffice: "RAMJEENAGAR SO", division: "Tiruchirappalli", type: "SO", keywords: "DHEERAN NAGAR PIRATTIYUR RAMJEE NAGAR" },
+      { sl: 28, pincode: "620010", speedOffice: "INDUSTRIAL COLONY SO", division: "Tiruchirappalli", type: "SO", keywords: "ARIYAMANGALAM INDUSTRIAL COLONY" },
+      { sl: 29, pincode: "620011", speedOffice: "MELAKALKANDARKOTTAI SO", division: "Tiruchirappalli", type: "SO", keywords: "KALKANDARKOTTAI ALATHUR" },
+      { sl: 30, pincode: "620012", speedOffice: "EDAMALAIPATTIPUDUR SO", division: "Tiruchirappalli", type: "SO", keywords: "FATHIMA NAGAR CRAWFORD MANIKANDAM PANJAPPUR" },
+      { sl: 31, pincode: "620013", speedOffice: "THIRUVERUMBUR SO", parcelOffice: "BOILER PROJECT SO", division: "Tiruchirappalli", type: "SO", keywords: "THIRUVERUMBUR BOILER PROJECT" },
+      { sl: 32, pincode: "620014", speedOffice: "BOILER PROJECT SO", parcelOffice: "BOILER PROJECT SO", division: "Tiruchirappalli", type: "SO", keywords: "BHEL TOWNSHIP KAILASAPURAM BOILER PROJECT" },
+      { sl: 33, pincode: "620015", speedOffice: "NATIONAL INSTITUTE OF TECHNOLOGY SO", division: "Tiruchirappalli", type: "SO", keywords: "NIT TRICHY REC CAMPUS THUVAKUDI" },
+      { sl: 34, pincode: "620016", speedOffice: "ORDNANCE ESTATE TR SO", division: "Tiruchirappalli", type: "SO", keywords: "OFT ORDNANCE FACTORY NAVALPATTU" },
+      { sl: 35, pincode: "620018", speedOffice: "THILLAINAGAR SO", division: "Tiruchirappalli", type: "SO", keywords: "THILLAI NAGAR TENNUR SHASTRI ROAD" },
+      { sl: 36, pincode: "620019", speedOffice: "PAPPAKURICHI KATTUR SO", parcelOffice: "BOILER PROJECT SO", division: "Tiruchirappalli", type: "SO", keywords: "PAPPAKURICHI KATTUR BALAJI NAGAR BOILER PROJECT" },
+      { sl: 37, pincode: "620020", speedOffice: "DELIVERY CENTRE KK NAGAR SO", parcelOffice: "TIRUCHIRAPPALLI HO", division: "Tiruchirappalli", type: "SO", keywords: "JAMAL MOHAMED COLLEGE MANNARPURAM KHAJAMALAI COLONY TVS TOLGATE DELIVERY CENTRE KK NAGAR" },
+      { sl: 38, pincode: "620021", speedOffice: "DELIVERY CENTRE KK NAGAR SO", parcelOffice: "DELIVERY CENTRE KK NAGAR SO", division: "Tiruchirappalli", type: "SO", keywords: "IDC KK NAGAR SUNDAR NAGAR LIC COLONY DELIVERY CENTRE KK NAGAR" },
+      { sl: 39, pincode: "620022", speedOffice: "THUVAKUDIMALAI SO", division: "Tiruchirappalli", type: "SO", keywords: "THUVAKUDIMALAI ASOOR" },
+      { sl: 40, pincode: "620023", speedOffice: "DELIVERY CENTRE KK NAGAR SO", parcelOffice: "DELIVERY CENTRE KK NAGAR SO", division: "Tiruchirappalli", type: "SO", keywords: "KHAJANAGAR RACE COURSE ROAD KOTTAPATTU DELIVERY CENTRE KK NAGAR" },
+      { sl: 41, pincode: "620024", speedOffice: "DELIVERY CENTRE KK NAGAR SO", parcelOffice: "DELIVERY CENTRE KK NAGAR SO", division: "Tiruchirappalli", type: "SO", keywords: "BHARATHIDASAN UNIVERSITY BDU PALKALAIPERUR DELIVERY CENTRE KK NAGAR" },
+      { sl: 42, pincode: "620025", speedOffice: "HAPF TOWNSHIP SO", division: "Tiruchirappalli", type: "SO", keywords: "HAPF HVF PALANGANANGUDI" },
+      { sl: 43, pincode: "620026", speedOffice: "ANNANAGAR SO", division: "Tiruchirappalli", type: "SO", keywords: "ANNANAGAR NAVALPATTU BURMA COLONY" },
+      { sl: 44, pincode: "620027", speedOffice: "TAMILNADU NATIONAL LAW UNIVERSITY SO", division: "Tiruchirappalli", type: "SO", keywords: "TNNLU NAVALURKUTTAPATTU" },
+      { sl: 45, pincode: "620101", speedOffice: "MUTHARASANALLUR SO", division: "Tiruchirappalli", type: "SO", keywords: "MUTHARASANALLUR JEEYAPURAM" },
+      { sl: 46, pincode: "620102", speedOffice: "SOMARASAMPETTAI SO", division: "Tiruchirappalli", type: "SO", keywords: "SOMARASAMPETTAI VAYALUR ALLITHURAI" },
+      { sl: 47, pincode: "621001", speedOffice: "ERAKUDI SO", division: "Srirangam", type: "SO", keywords: "ERAKUDI" },
+      { sl: 48, pincode: "621002", speedOffice: "KIRAMBUR SO", division: "Srirangam", type: "SO", keywords: "KIRAMBUR" },
+      { sl: 49, pincode: "621003", speedOffice: "KOTTAPALAYAM SO", division: "Srirangam", type: "SO", keywords: "KOTTAPALAYAM" },
+      { sl: 50, pincode: "621004", speedOffice: "KOTTATHUR SO", division: "Srirangam", type: "SO", keywords: "KOTTATHUR NADUVALUR" },
+      { sl: 51, pincode: "621005", speedOffice: "MANACHANALLUR SO", division: "Srirangam", type: "SO", keywords: "MANACHANALLUR" },
+      { sl: 52, pincode: "621006", speedOffice: "PULIVALAM SO", division: "Srirangam", type: "SO", keywords: "PULIVALAM MOOVANUR" },
+      { sl: 53, pincode: "621007", speedOffice: "PUTHANAMPATTI SO", division: "Srirangam", type: "SO", keywords: "PUTHANAMPATTI OMANDUR" },
+      { sl: 54, pincode: "621008", speedOffice: "SIKKATHAMBUR SO", division: "Srirangam", type: "SO", keywords: "SIKKATHAMBUR" },
+      { sl: 55, pincode: "621009", speedOffice: "TIRUVELLERAI SO", division: "Srirangam", type: "SO", keywords: "THIRUVELLARAI" },
+      { sl: 56, pincode: "621010", speedOffice: "TURAIYUR HO", division: "Srirangam", type: "HO", keywords: "THURAIYUR HO" },
+      { sl: 57, pincode: "621011", speedOffice: "UPPILIYAPURAM SO", division: "Srirangam", type: "SO", keywords: "UPPILIYAPURAM SOBANAPURAM" },
+      { sl: 58, pincode: "621012", speedOffice: "VYRICHETTIPALAYAM SO", division: "Srirangam", type: "SO", keywords: "VYRICHETTIPALAYAM" },
+      { sl: 59, pincode: "621014", speedOffice: "PAGALAVADI SO", division: "Srirangam", type: "SO", keywords: "PAGALAVADI" },
+      { sl: 60, pincode: "621101", speedOffice: "AMMAPALAYAM SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "AMMAPALAYAM ALATHUR GATE" },
+      { sl: 61, pincode: "621102", speedOffice: "ANNAMANGALAM SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "ANNAMANGALAM" },
+      { sl: 62, pincode: "621103", speedOffice: "ARUMBAVUR SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "ARUMBAVUR" },
+      { sl: 63, pincode: "621104", speedOffice: "CHETTIKULAM SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "CHETTIKULAM" },
+      { sl: 64, pincode: "621105", speedOffice: "IRUNGALUR SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "IRUNGALUR IRUR" },
+      { sl: 65, pincode: "621106", speedOffice: "KOLAKKANATHAM SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "KOLAKKANATHAM" },
+      { sl: 66, pincode: "621107", speedOffice: "KURUMBALUR SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "KURUMBALUR" },
+      { sl: 67, pincode: "621108", speedOffice: "LABBAIKUDIKADU SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "LABBAIKUDIKADU" },
+      { sl: 68, pincode: "621109", speedOffice: "PADALUR SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "PADALUR" },
+      { sl: 69, pincode: "621110", speedOffice: "POOLAMBADI SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "POOLAMBADI" },
+      { sl: 70, pincode: "621111", speedOffice: "PURATHAKUDI SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "PURATHAKUDI" },
+      { sl: 71, pincode: "621112", speedOffice: "SAMAYAPURAM SO", division: "Srirangam", type: "SO", keywords: "SAMAYAPURAM" },
+      { sl: 72, pincode: "621113", speedOffice: "SIRUVACHUR SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "SIRUVACHUR RANJANKUDI" },
+      { sl: 73, pincode: "621114", speedOffice: "T.KALATHUR SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "T. KALATHUR T KALATHUR THONDAMANDURAI" },
+      { sl: 74, pincode: "621115", speedOffice: "VALIKANDAPURAM SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "VALIKANDAPURAM THIRUPPARAITHURAI" },
+      { sl: 75, pincode: "621116", speedOffice: "VEPPANTHATTAI SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "VEPPANTHATTAI" },
+      { sl: 76, pincode: "621117", speedOffice: "V.KALATHUR SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "V. KALATHUR V KALATHUR VENBAVUR" },
+      { sl: 77, pincode: "621118", speedOffice: "NAKKASALEM SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "NAKKASALEM NARANAMANGALAM" },
+      { sl: 78, pincode: "621119", speedOffice: "KAI KALATHUR SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "KAI KALATHUR KAIKALATHUR" },
+      { sl: 79, pincode: "621133", speedOffice: "ERAIYUR SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "ERAIYUR PASUMBALUR" },
+      { sl: 80, pincode: "621202", speedOffice: "AYYAMPALAYAM SO", division: "Srirangam", type: "SO", keywords: "AYYAMPALAYAM" },
+      { sl: 81, pincode: "621203", speedOffice: "BALASAMUDRAM SO", division: "Srirangam", type: "SO", keywords: "BALASAMUDRAM" },
+      { sl: 82, pincode: "621204", speedOffice: "GUNASILAM SO", division: "Srirangam", type: "SO", keywords: "GUNASILAM" },
+      { sl: 83, pincode: "621205", speedOffice: "JAMBUNATHAPURAM SO", division: "Srirangam", type: "SO", keywords: "JAMBUNATHAPURAM" },
+      { sl: 84, pincode: "621206", speedOffice: "KANNANUR SO", division: "Srirangam", type: "SO", keywords: "KANNANUR KIRIPPATTI KATTANAMPATTI" },
+      { sl: 85, pincode: "621207", speedOffice: "KATTUPUTHUR SO", division: "Srirangam", type: "SO", keywords: "KATTUPUTHUR" },
+      { sl: 86, pincode: "621208", speedOffice: "KOLAKKUDI SO", division: "Srirangam", type: "SO", keywords: "KOLAKKUDI" },
+      { sl: 87, pincode: "621209", speedOffice: "MANAMEDU SO", division: "Srirangam", type: "SO", keywords: "MANAMEDU" },
+      { sl: 88, pincode: "621210", speedOffice: "METTUPALAYAM SO", division: "Srirangam", type: "SO", keywords: "METTUPALAYAM ALAGAPURI" },
+      { sl: 89, pincode: "621211", speedOffice: "MUSIRI SO", division: "Srirangam", type: "SO", keywords: "MUSIRI" },
+      { sl: 90, pincode: "621212", speedOffice: "PERAMBALUR HO", division: "Perambalur / Ariyalur", type: "HO", keywords: "PERAMBALUR HO ARANARAI" },
+      { sl: 91, pincode: "621213", speedOffice: "SIRUGAMBUR SO", division: "Srirangam", type: "SO", keywords: "SIRUGAMBUR CHOLANGANALLUR" },
+      { sl: 92, pincode: "621214", speedOffice: "THATHIENGARPET SO", division: "Srirangam", type: "SO", keywords: "THATHIENGARPET MAHADEVI" },
+      { sl: 93, pincode: "621215", speedOffice: "THOTTIYAM SO", division: "Srirangam", type: "SO", keywords: "THOTTIYAM" },
+      { sl: 94, pincode: "621216", speedOffice: "BIKSHANDARKOIL SO", division: "Srirangam", type: "SO", keywords: "BIKSHANDARKOIL PICHANDARKOIL KOLLIDAM NO 1 TOLLGATE" },
+      { sl: 95, pincode: "621217", speedOffice: "THANDALAIPUTHUR SO", division: "Srirangam", type: "SO", keywords: "THANDALAIPUTHUR" },
+      { sl: 96, pincode: "621218", speedOffice: "VALADY SO", division: "Tiruchirappalli", type: "SO", keywords: "VALADY MELAVALADY EDAYATHIMANGALAM" },
+      { sl: 97, pincode: "621219", speedOffice: "YESANAI SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "YESANAI ESANAI" },
+      { sl: 98, pincode: "621220", speedOffice: "THORAMANGALAM SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "THORAMANGALAM THURAIMANGALAM" },
+      { sl: 99, pincode: "621301", speedOffice: "CHINTHAMANIPATTI SO", division: "Karur", type: "SO", keywords: "OTHAKADAI MANJANAICKENPATTI KEELAPPAGUTHI" },
+      { sl: 100, pincode: "621302", speedOffice: "ELANGAKURICHI SO", division: "Karur", type: "SO", keywords: "ELANGAKURICHI" },
+      { sl: 101, pincode: "621305", speedOffice: "KOVILPATTI SO", division: "Karur", type: "SO", keywords: "PARAIPATTI PALUVANCHI MARUNGAPURI PIRAMPATTI IDAYAPATTI SANGIKOUNDANPATTI" },
+      { sl: 102, pincode: "621306", speedOffice: "MANAPPARAI SO", division: "Tiruchirappalli", type: "SO", keywords: "MANAPARAI PINNATHUR PANNANKOMBU UTHUPPATTI KOTTAPATTI PATHIRIPATTI" },
+      { sl: 103, pincode: "621307", speedOffice: "MANJAMPATTI SO", division: "Tiruchirappalli", type: "SO", keywords: "MANJAMPATTI ANIYAPUR" },
+      { sl: 104, pincode: "621308", speedOffice: "PALAKURICHI SO", division: "Karur", type: "SO", keywords: "PUDHUKUDI PIRAMPATTI A PUDHUPATTI" },
+      { sl: 105, pincode: "621310", speedOffice: "PUTHANATHAM SO", division: "Tiruchirappalli", type: "SO", keywords: "PUTHANATHAM" },
+      { sl: 106, pincode: "621311", speedOffice: "THARAGAMPATTI SO", division: "Karur", type: "SO", keywords: "THARAGAMAPATTI AATHANUR KAMMAMPATTI SEMBIANATHAM PALAVIDUTHI" },
+      { sl: 107, pincode: "621312", speedOffice: "THIAGESARALAI SO", division: "Karur", type: "SO", keywords: "T.ALAI MILL OLD COLONY RAJALIPATTI RASALIPATTI KAVARAPATTI KILAIYUR" },
+      { sl: 108, pincode: "621313", speedOffice: "THOGAIMALAI SO", division: "Karur", type: "SO", keywords: "THONDAIMANGINAM KADAVUR" },
+      { sl: 109, pincode: "621314", speedOffice: "THUVARANKURICHI SO", division: "Tiruchirappalli", type: "SO", keywords: "PONNAMPATTI THUVARANKURICHI" },
+      { sl: 110, pincode: "621315", speedOffice: "VAIYAMPATTI SO", division: "Tiruchirappalli", type: "SO", keywords: "MANIYARAMPATTI MOHAVANUR SOUTH PERIYA ANAIKARAIPATTI CHINNA ANAIKARAIPATTI" },
+      { sl: 111, pincode: "621316", speedOffice: "VIRALIMALAI SO", division: "Pudukkottai", type: "SO", keywords: "KODUMBALUR THOTTIAPATTI PARAVAL" },
+      { sl: 112, pincode: "621601", speedOffice: "LALGUDI HO", division: "Tiruchirappalli", type: "HO", keywords: "LALGUDI HO" },
+      { sl: 113, pincode: "621651", speedOffice: "KALLAKUDI TR SO", division: "Tiruchirappalli", type: "SO", keywords: "KALLAKUDI TR DALMIAPURAM" },
+      { sl: 114, pincode: "621652", speedOffice: "KALLAKUDI NORTH SO", division: "Tiruchirappalli", type: "SO", keywords: "KALLAKUDI NORTHI PATHIRIYAR KOVIL ST MIDDLE STREET TANK STREET NORTH STREET KALIAPPAN COLONY THIRUVALLUVAR NAGAR" },
+      { sl: 115, pincode: "621653", speedOffice: "KALLAGAM SO", division: "Tiruchirappalli", type: "SO", keywords: "KALLAGAM KEELARASUR" },
+      { sl: 116, pincode: "621701", speedOffice: "AMBAPUR SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "AMBAPUR" },
+      { sl: 117, pincode: "621702", speedOffice: "ANBIL SO", division: "Tiruchirappalli", type: "SO", keywords: "ANBIL" },
+      { sl: 118, pincode: "621703", speedOffice: "ANGARAI SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "ANGARAI MARUDHUR" },
+      { sl: 119, pincode: "621704", speedOffice: "ARIYALUR MDG SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "ARIYALUR MDG ARIYALUR HO KAYARLABATH OTTAKOVIL REDDIPALAYAM VARANAVASI" },
+      { sl: 120, pincode: "621705", speedOffice: "KALLANKURICHI SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "KALLANKURICHI" },
+      { sl: 121, pincode: "621706", speedOffice: "KATTUR PUVALUR SO", division: "Tiruchirappalli", type: "SO", keywords: "KATTUR PUVALUR SIRUGANUR" },
+      { sl: 122, pincode: "621707", speedOffice: "KILAPALUVUR SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "KILAPALUVUR KEELAPALUR" },
+      { sl: 123, pincode: "621708", speedOffice: "KUNNAM SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "KUNNAM" },
+      { sl: 124, pincode: "621709", speedOffice: "MATHUR SO (ARIYALUR)", division: "Perambalur / Ariyalur", type: "SO", keywords: "MATHUR SO PUTHU ANGANUR SANNASINALUR" },
+      { sl: 125, pincode: "621710", speedOffice: "PONPARAPPI SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "PONPARAPPI" },
+      { sl: 126, pincode: "621711", speedOffice: "PULLAMBADI SO", division: "Tiruchirappalli", type: "SO", keywords: "PULLAMBADI" },
+      { sl: 127, pincode: "621712", speedOffice: "PUVALUR SO", division: "Tiruchirappalli", type: "SO", keywords: "PUVALUR POOVALUR" },
+      { sl: 128, pincode: "621713", speedOffice: "RAJAJINAGAR SO (ARIYALUR)", division: "Perambalur / Ariyalur", type: "SO", keywords: "RAJAJINAGAR" },
+      { sl: 129, pincode: "621714", speedOffice: "SENDURAI SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "SENDURAI" },
+      { sl: 130, pincode: "621715", speedOffice: "THIRUMANUR SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "THIRUMANUR ELAKURICHI" },
+      { sl: 131, pincode: "621716", speedOffice: "TUNGAPURAM SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "TUNGAPURAM KADUR" },
+      { sl: 132, pincode: "621717", speedOffice: "VEPPUR SO (PERAMBALUR)", division: "Perambalur / Ariyalur", type: "SO", keywords: "VEPPUR" },
+      { sl: 133, pincode: "621718", speedOffice: "RAYAMBARAM SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "RAYAMBARAM" },
+      { sl: 134, pincode: "621719", speedOffice: "ASAVEERANKUDIKADU SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "ASAVEERANKUDIKADU" },
+      { sl: 135, pincode: "621729", speedOffice: "ARIYALUR CEMENT FACTORY SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "TANCEM ARIYALUR CEMENT" },
+      { sl: 136, pincode: "621730", speedOffice: "CEMENT NAGAR DALAVOY SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "DALAVOY" },
+      { sl: 137, pincode: "621801", speedOffice: "ANDIMADAM SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "ANDIMADAM" },
+      { sl: 138, pincode: "621802", speedOffice: "JAYANKONDACHOLAPURAM SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "JAYANKONDAM" },
+      { sl: 139, pincode: "621803", speedOffice: "KALLATHUR THANDALAI SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "KALLATHUR THANDALAI SILAMBUR" },
+      { sl: 140, pincode: "621804", speedOffice: "UDAYARPALAYAM SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "UDAYARPALAYAM IRUMBULIKURICHI" },
+      { sl: 141, pincode: "621805", speedOffice: "VARADARAJAMPETTAI SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "VARADARAJAMPETTAI" },
+      { sl: 142, pincode: "621806", speedOffice: "VARIYANKAVAL SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "VARIYANKAVAL" },
+      { sl: 143, pincode: "621851", speedOffice: "THIRUMAZHAPADI SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "THIRUMAZHAPADI" },
+      { sl: 144, pincode: "622001", speedOffice: "PUDUKKOTTAI HO", division: "Pudukkottai", type: "HO", keywords: "PUDUKKOTTAI HO" },
+      { sl: 145, pincode: "622002", speedOffice: "TIRUGOKARNAM SO", division: "Pudukkottai", type: "SO", keywords: "TIRUGOKARNAM RENGAMMAL CHATRAM" },
+      { sl: 146, pincode: "622003", speedOffice: "RAJAGOPALAPURAM SO", division: "Pudukkottai", type: "SO", keywords: "RAJAGOPALAPURAM" },
+      { sl: 147, pincode: "622004", speedOffice: "PUDUKKOTTAI INDUSTRIAL ESTATE SO", division: "Pudukkottai", type: "SO", keywords: "PUDUKKOTTAI INDUSTRIAL ESTATE MACHUVADI" },
+      { sl: 148, pincode: "622005", speedOffice: "PUDUKKOTTAI COLLECTORATE SO", division: "Pudukkottai", type: "SO", keywords: "COLLECTORATE PUDUKKOTTAI" },
+      { sl: 149, pincode: "622101", speedOffice: "ANNAVASAL SO", division: "Pudukkottai", type: "SO", keywords: "ANNAVASAL" },
+      { sl: 150, pincode: "622102", speedOffice: "ILLUPPUR SO", division: "Pudukkottai", type: "SO", keywords: "ILLUPUR PAKKUDI" },
+      { sl: 151, pincode: "622103", speedOffice: "MUCKANAMALAIPATTI SO", division: "Pudukkottai", type: "SO", keywords: "MUCKANAMALAIPATTI" },
+      { sl: 152, pincode: "622104", speedOffice: "VAYALOGAM SO", division: "Pudukkottai", type: "SO", keywords: "VAYALOGAM KUDUMIYANMALAI" },
+      { sl: 153, pincode: "622201", speedOffice: "ARIMALAM SO", division: "Pudukkottai", type: "SO", keywords: "ARIMALAM PALAIUR RAYAVARAM" },
+      { sl: 154, pincode: "622202", speedOffice: "KILANILAI SO", division: "Pudukkottai", type: "SO", keywords: "KILANILAI KANADUKATHAN" },
+      { sl: 155, pincode: "622203", speedOffice: "PERUNGALUR SO", division: "Pudukkottai", type: "SO", keywords: "PERUNGALUR" },
+      { sl: 156, pincode: "622204", speedOffice: "YEMBAL SO", division: "Pudukkottai", type: "SO", keywords: "YEMBAL ONANGUDI" },
+      { sl: 157, pincode: "622209", speedOffice: "KILANILAIKOTTAI SO", division: "Pudukkottai", type: "SO", keywords: "KILANILAIKOTTAI KALLUR" },
+      { sl: 158, pincode: "622301", speedOffice: "ALANGUDI SO", division: "Pudukkottai", type: "SO", keywords: "ALANGUDI MALAIYUR" },
+      { sl: 159, pincode: "622302", speedOffice: "KARAMBAKUDI SO", division: "Pudukkottai", type: "SO", keywords: "KARAMBAKUDI" },
+      { sl: 160, pincode: "622303", speedOffice: "TIRUVARANKULAM SO", division: "Pudukkottai", type: "SO", keywords: "TIRUVARANKULAM VALLATHIRAKOTTAI" },
+      { sl: 161, pincode: "622304", speedOffice: "VADAKADU SO", division: "Pudukkottai", type: "SO", keywords: "VADAKADU" },
+      { sl: 162, pincode: "622401", speedOffice: "KOPPANAPATTI SO", division: "Pudukkottai", type: "SO", keywords: "KOPPANAPATTI SEMBOODI" },
+      { sl: 163, pincode: "622402", speedOffice: "KULIPIRAI SO", division: "Pudukkottai", type: "SO", keywords: "KULIPIRAI SEVALUR" },
+      { sl: 164, pincode: "622403", speedOffice: "MELASIVAPURI SO", division: "Pudukkottai", type: "SO", keywords: "MELASIVAPURI ALAVAYAL" },
+      { sl: 165, pincode: "622404", speedOffice: "NACHANDUPATTI SO", division: "Pudukkottai", type: "SO", keywords: "NACHANDUPATTI" },
+      { sl: 166, pincode: "622407", speedOffice: "PONNAMARAVATHI SO", division: "Pudukkottai", type: "SO", keywords: "PONNAMARAVATHI" },
+      { sl: 167, pincode: "622409", speedOffice: "RANGIEM SO", division: "Pudukkottai", type: "SO", keywords: "RANGIEM" },
+      { sl: 168, pincode: "622411", speedOffice: "VALAYAPATTI SO (PUDUKKOTTAI)", division: "Pudukkottai", type: "SO", keywords: "VALAYAPATTI" },
+      { sl: 169, pincode: "622412", speedOffice: "VIRACHILAI SO", division: "Pudukkottai", type: "SO", keywords: "VIRACHILAI" },
+      { sl: 170, pincode: "622422", speedOffice: "SIVAPURAM SO", division: "Pudukkottai", type: "SO", keywords: "SIVAPURAM" },
+      { sl: 171, pincode: "622501", speedOffice: "CAUVERY NAGAR SO", division: "Pudukkottai", type: "SO", keywords: "ROCKFORT GARDEN CITY THODAIYUR" },
+      { sl: 172, pincode: "622502", speedOffice: "KEERANUR SO", division: "Pudukkottai", type: "SO", keywords: "SIVAKAMIPURAM METTUPATTY" },
+      { sl: 173, pincode: "622503", speedOffice: "KONAPET SO", division: "Pudukkottai", type: "SO", keywords: "KONAPET" },
+      { sl: 174, pincode: "622504", speedOffice: "KULATHUR SO (PUDUKKOTTAI)", division: "Pudukkottai", type: "SO", keywords: "KULATHUR SO" },
+      { sl: 175, pincode: "622505", speedOffice: "RAMACHANDRAPURAM SO", division: "Pudukkottai", type: "SO", keywords: "RAMACHANDRAPURAM KADIAPATTI" },
+      { sl: 176, pincode: "622506", speedOffice: "RAYAVARAM SO", division: "Pudukkottai", type: "SO", keywords: "RAYAVARAM" },
+      { sl: 177, pincode: "622507", speedOffice: "TIRUMAYAM SO", division: "Pudukkottai", type: "SO", keywords: "THIRUMAYAM" },
+      { sl: 178, pincode: "622515", speedOffice: "MATHUR IND ESTATE SO", division: "Pudukkottai", type: "SO", keywords: "AVOOR KALIMANGALAM MANDAIYUR MATHUR INDUSTRIAL ESTATE" },
+      { sl: 179, pincode: "639001", speedOffice: "KARUR HO", division: "Karur", type: "HO", keywords: "KARUR HO" },
+      { sl: 180, pincode: "639002", speedOffice: "SENGUNTHAPURAM SO", division: "Karur", type: "SO", keywords: "SENGUNTHAPURAM" },
+      { sl: 181, pincode: "639004", speedOffice: "PASUPATHIPALAYAM SO", division: "Karur", type: "SO", keywords: "PASUPATHIPALAYAM" },
+      { sl: 182, pincode: "639005", speedOffice: "THANTHONIMALAI SO", division: "Karur", type: "SO", keywords: "THANTHONIMALAI" },
+      { sl: 183, pincode: "639006", speedOffice: "VENGAMEDU SO", division: "Karur", type: "SO", keywords: "VENGAMEDU" },
+      { sl: 184, pincode: "639007", speedOffice: "KARUR COLLECTORATE SO", division: "Karur", type: "SO", keywords: "KARUR COLLECTORATE" },
+      { sl: 185, pincode: "639008", speedOffice: "ANDANKOIL SO", division: "Karur", type: "SO", keywords: "ANDANKOIL" },
+      { sl: 186, pincode: "639009", speedOffice: "MANMANGALAM SO", division: "Karur", type: "SO", keywords: "MANMANGALAM" },
+      { sl: 187, pincode: "639101", speedOffice: "ANDANALLUR SO", division: "Karur", type: "SO", keywords: "ANDANALLUR KATTALAI" },
+      { sl: 188, pincode: "639102", speedOffice: "KRISHNARAYAPURAM SO", division: "Karur", type: "SO", keywords: "KRISHNARAYAPURAM" },
+      { sl: 189, pincode: "639103", speedOffice: "KULUMANI SO", division: "Tiruchirappalli", type: "SO", keywords: "KULUMANI" },
+      { sl: 190, pincode: "639104", speedOffice: "KULITHALAI HO", division: "Karur", type: "HO", keywords: "KULITHALAI HO" },
+      { sl: 191, pincode: "639105", speedOffice: "LALAPET SO", division: "Karur", type: "SO", keywords: "LALAPET" },
+      { sl: 192, pincode: "639107", speedOffice: "MARUDUR SO", division: "Karur", type: "SO", keywords: "RETHINAMPILLAIPUDUR THIMMAMPATTI" },
+      { sl: 193, pincode: "639108", speedOffice: "MAYANUR SO", division: "Karur", type: "SO", keywords: "MAYANUR" },
+      { sl: 194, pincode: "639109", speedOffice: "MOOLAPATTI SO", division: "Karur", type: "SO", keywords: "MOOLAPATTI" },
+      { sl: 195, pincode: "639110", speedOffice: "NUNGAVARAM SO", division: "Karur", type: "SO", keywords: "NANGAVARAM NEITHALUR KULITHALAI" },
+      { sl: 196, pincode: "639111", speedOffice: "PARAMATHI (KARUR) SO", division: "Karur", type: "SO", keywords: "K. PARAMATHI K PARAMATHI" },
+      { sl: 197, pincode: "639112", speedOffice: "PETTAVAITHALAI SO", division: "Tiruchirappalli", type: "SO", keywords: "MELA ARIYAMPATTI" },
+      { sl: 198, pincode: "639113", speedOffice: "PUGALUR SUGAR FACTORY SO", division: "Karur", type: "SO", keywords: "PUGALUR NANJAI PUGALUR" },
+      { sl: 199, pincode: "639114", speedOffice: "PULIYUR CEMENT FACTORY SO", division: "Karur", type: "SO", keywords: "PULIYUR UPPIDAMANGALAM" },
+      { sl: 200, pincode: "639115", speedOffice: "TIRUPPARAITHURAI SO", division: "Tiruchirappalli", type: "SO", keywords: "TIRUPPARAITHURAI SIRUGAMANI" },
+      { sl: 201, pincode: "639116", speedOffice: "VANGAL SO", division: "Karur", type: "SO", keywords: "VANGAL THAVITTUPALAYAM" },
+      { sl: 202, pincode: "639117", speedOffice: "VELAYUTHAMPALAYAM SO", division: "Karur", type: "SO", keywords: "VELAYUTHAMPALAYAM NOYYAL" },
+      { sl: 203, pincode: "639118", speedOffice: "VELLIYANAI SO", division: "Karur", type: "SO", keywords: "VELLIYANAI" },
+      { sl: 204, pincode: "639119", speedOffice: "PANJAPATTI SO", division: "Karur", type: "SO", keywords: "KEERANUR VELLAPATTI VADAVAMBADI KADAVUR KOTTAIMPATTI KANAKKUPILLAIYUR MUTHURENGAMPATTI PARAPATTY VELLALAPATTY KATTUPULIPATTY VAYALUR P UDAIYAPATTI" },
+      { sl: 205, pincode: "639120", speedOffice: "VAIGAINALLUR SO", division: "Karur", type: "SO", keywords: "KOSUR KAMPALIYAMPATTI KALUGUR NAGANUR OTTAPATTI SUKKAMPATTI KUPPANDIYUR UPPILIYAPATTY METTUR VALANTHUR" },
+      { sl: 206, pincode: "639136", speedOffice: "KAGITHAPURAM SO", division: "Karur", type: "SO", keywords: "KAGITHAPURAM TNPL" },
+      { sl: 207, pincode: "639201", speedOffice: "ARAVAKURICHI SO", division: "Karur", type: "SO", keywords: "ARAVAKURICHI" },
+      { sl: 208, pincode: "639202", speedOffice: "CHINNADHARAPURAM SO", division: "Karur", type: "SO", keywords: "CHINNADHARAPURAM" },
+      { sl: 209, pincode: "639203", speedOffice: "ISANATHAM SO", division: "Karur", type: "SO", keywords: "ESANATHAM ISANATHAM" },
+      { sl: 210, pincode: "639205", speedOffice: "PALLAPATTI SO (KARUR)", division: "Karur", type: "SO", keywords: "PALLAPATTI" },
+      { sl: 211, pincode: "639206", speedOffice: "TENNILAI SO", division: "Karur", type: "SO", keywords: "TENNILAI" },
+      { sl: 212, pincode: "639207", speedOffice: "PALLAPATTI BAZAAR SO", division: "Karur", type: "SO", keywords: "PALLAPATTI BAZAAR" }
+    ];
+
+    // In-memory custom office directory (synced via cloud storage when available)
+    let customOfficesCache = [];
+
+    // Returns the active 212-office directory for the selected stream ('ICH' Speed Post vs 'PH' Parcel)
+    function getActiveUnitBaseDirectory() {
+      const isParcel = state.unit === "PH";
+      return MASTER_212_OFFICES.map(item => {
+        const activeOffice = (isParcel && item.parcelOffice ? item.parcelOffice : item.speedOffice).trim().toUpperCase();
+        const combinedKeywords = `${item.speedOffice} ${item.parcelOffice || ""} ${item.keywords || ""}`.trim().toUpperCase();
+        return {
+          office: activeOffice,
+          pincode: item.pincode,
+          division: item.division,
+          type: item.type,
+          keywords: combinedKeywords
+        };
+      });
+    }
+
+    function getMergedOfficeDirectory() {
+      const merged = getActiveUnitBaseDirectory();
+      customOfficesCache.forEach(item => {
+        if (item && item.office && item.pincode) {
+          const cleanOffice = item.office.trim().toUpperCase();
+          const exists = merged.some(
+            m => m.office === cleanOffice && m.pincode === item.pincode
+          );
+          if (!exists) {
+            merged.unshift({
+              office: cleanOffice,
+              pincode: item.pincode,
+              division: "Saved Custom Office",
+              keywords: item.keywords || "",
+              isCustom: true
+            });
+          }
+        }
+      });
+      return merged;
+    }
+
+    function rememberCustomOffice(officeName, pincode, addressHint = "") {
+      const cleanOffice = officeName.trim().toUpperCase();
+      const cleanPin = pincode.trim();
+      if (!cleanOffice || !/^\d{6}$/.test(cleanPin)) return;
+
+      const baseDir = getActiveUnitBaseDirectory();
+      const existsInBase = baseDir.some(
+        m => m.office === cleanOffice && m.pincode === cleanPin
+      );
+      if (existsInBase) return;
+
+      const existingIdx = customOfficesCache.findIndex(
+        c => c.office === cleanOffice && c.pincode === cleanPin
+      );
+
+      if (existingIdx >= 0) {
+        if (addressHint && !(customOfficesCache[existingIdx].keywords || "").includes(addressHint)) {
+          customOfficesCache[existingIdx].keywords = `${customOfficesCache[existingIdx].keywords || ""} ${addressHint}`.trim();
+        }
+      } else {
+        customOfficesCache.unshift({
+          office: cleanOffice,
+          pincode: cleanPin,
+          keywords: addressHint
+        });
+      }
+      customOfficesCache = customOfficesCache.slice(0, 200);
+      if (window.cloudSync && typeof window.cloudSync.saveCustomOffices === "function") {
+        window.cloudSync.saveCustomOffices(customOfficesCache);
+      }
+    }
+
+    // =========================================================================
+    // 2. APPLICATION STATE & REAL-TIME CLOUD SYNC BRIDGE
+    // =========================================================================
+    let state = {
+      dateISO: getLocalTodayISO(),
+      unit: "ICH",      // 'ICH' or 'PH'
+      category: "SO",   // 'SO' or 'HO'
+      activeTab: "summary",
+      selectedOfficeIndex: 0,
+      records: {}       // Keyed by office index: { total: "", correct: "", wrong: "", articles: [], bagClosures: [] }
+    };
+
+    function getLocalTodayISO() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, "0");
+      const d = String(now.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function formatDisplayDate(isoDate) {
+      if (!isoDate) return "";
+      const [y, m, d] = isoDate.split("-");
+      return `${d}.${m}.${y}`;
+    }
+
+    function getStorageKey() {
+      return `rms_trichy_2b_${state.dateISO}_${state.unit}_${state.category}`;
+    }
+
+    function buildFreshDataset() {
+      const offices = MASTER_OFFICES[state.category];
+      const fresh = {};
+      offices.forEach((_, idx) => {
+        fresh[idx] = { total: "", correct: "", wrong: "", articles: [], bagClosures: [] };
+      });
+      return fresh;
+    }
+
+    function applyParsedRecords(parsed) {
+      const offices = MASTER_OFFICES[state.category];
+      const fresh = buildFreshDataset();
+      if (parsed && typeof parsed === "object") {
+        offices.forEach((_, idx) => {
+          if (parsed[idx]) {
+            fresh[idx] = {
+              total: parsed[idx].total ?? "",
+              correct: parsed[idx].correct ?? "",
+              wrong: parsed[idx].wrong ?? "",
+              articles: Array.isArray(parsed[idx].articles) ? parsed[idx].articles : [],
+              bagClosures: Array.isArray(parsed[idx].bagClosures) ? parsed[idx].bagClosures : []
+            };
+          }
+        });
+      }
+      state.records = fresh;
+      if (state.selectedOfficeIndex >= offices.length) {
+        state.selectedOfficeIndex = 0;
+      }
+    }
+
+    function loadCurrentDataset() {
+      state.records = buildFreshDataset();
+      if (state.selectedOfficeIndex >= MASTER_OFFICES[state.category].length) {
+        state.selectedOfficeIndex = 0;
+      }
+      if (window.cloudSync && typeof window.cloudSync.subscribeDataset === "function") {
+        window.cloudSync.subscribeDataset(getStorageKey());
+      }
+    }
+
+    function saveCurrentDataset() {
+      if (window.cloudSync && typeof window.cloudSync.saveDataset === "function") {
+        window.cloudSync.saveDataset(getStorageKey(), state.records);
+      }
+      flashSavedIndicator();
+    }
+
+    function updateSyncStatusUI(text, isOnline = true) {
+      const mob = document.getElementById("syncTextMobile");
+      const desk = document.getElementById("syncTextDesktop");
+      if (mob) mob.textContent = text;
+      if (desk) desk.textContent = text;
+    }
+
+    function flashSavedIndicator() {
+      const badges = [document.getElementById("saveBadgeMobile"), document.getElementById("saveBadgeDesktop")];
+      badges.forEach(el => {
+        if (!el) return;
+        el.classList.add("ring-2", "ring-emerald-400");
+        setTimeout(() => el.classList.remove("ring-2", "ring-emerald-400"), 400);
+      });
+    }
+
+    // =========================================================================
+    // 3. UI NOTIFICATIONS & MODAL HELPERS (NO ALERT/CONFIRM)
+    // =========================================================================
+    let toastTimer = null;
+    function showToast(msg, type = "info") {
+      const banner = document.getElementById("toastBanner");
+      const msgEl = document.getElementById("toastMessage");
+      banner.className = "fixed bottom-4 right-4 z-50 max-w-md rounded-xl shadow-lg px-4 py-3 text-sm font-medium text-white transition-all duration-200 flex items-center gap-3";
+      if (type === "error") banner.classList.add("bg-postred-600");
+      else if (type === "warn") banner.classList.add("bg-amber-600");
+      else if (type === "success") banner.classList.add("bg-emerald-700");
+      else banner.classList.add("bg-navy-800");
+
+      msgEl.textContent = msg;
+      banner.classList.remove("hidden");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(hideToast, 3800);
+    }
+
+    function hideToast() {
+      document.getElementById("toastBanner").classList.add("hidden");
+    }
+
+    function showConfirmDialog(title, body, onConfirm) {
+      const modal = document.getElementById("confirmModal");
+      document.getElementById("confirmTitle").textContent = title;
+      document.getElementById("confirmBody").textContent = body;
+      modal.classList.remove("hidden");
+
+      const okBtn = document.getElementById("confirmOkBtn");
+      const cancelBtn = document.getElementById("confirmCancelBtn");
+
+      const cleanup = () => {
+        modal.classList.add("hidden");
+        okBtn.onclick = null;
+        cancelBtn.onclick = null;
+      };
+
+      cancelBtn.onclick = cleanup;
+      okBtn.onclick = () => {
+        cleanup();
+        onConfirm();
+      };
+    }
+
+    // =========================================================================
+    // 4. RENDERING & INTERACTIVE CALCULATIONS
+    // =========================================================================
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      const summaryView = document.getElementById("summaryView");
+      const bagsView = document.getElementById("bagsView");
+      const registerView = document.getElementById("registerView");
+      const summaryBtn = document.getElementById("tabSummaryBtn");
+      const bagsBtn = document.getElementById("tabBagsBtn");
+      const registerBtn = document.getElementById("tabRegisterBtn");
+
+      if (!summaryView || !bagsView || !registerView) return;
+
+      // Reset all views & buttons
+      summaryView.classList.add("hidden");
+      bagsView.classList.add("hidden");
+      bagsView.classList.remove("flex");
+      registerView.classList.add("hidden");
+      registerView.classList.remove("flex");
+
+      [summaryBtn, bagsBtn, registerBtn].forEach(btn => {
+        if (!btn) return;
+        btn.classList.remove("bg-navy-800", "text-white", "shadow-xs");
+        btn.classList.add("text-slate-600", "hover:text-slate-900");
+      });
+
+      if (tabName === "summary") {
+        summaryView.classList.remove("hidden");
+        if (summaryBtn) {
+          summaryBtn.classList.add("bg-navy-800", "text-white", "shadow-xs");
+          summaryBtn.classList.remove("text-slate-600", "hover:text-slate-900");
+        }
+
+        renderSummaryTable();
+        updateTotalsAndKPIs();
+      } else if (tabName === "bags") {
+        bagsView.classList.remove("hidden");
+        bagsView.classList.add("flex");
+        if (bagsBtn) {
+          bagsBtn.classList.add("bg-navy-800", "text-white", "shadow-xs");
+          bagsBtn.classList.remove("text-slate-600", "hover:text-slate-900");
+        }
+
+        populateBagOfficeDropdown();
+        renderBagsView();
+        setDefaultBagTime();
+      } else {
+        registerView.classList.remove("hidden");
+        registerView.classList.add("flex");
+        if (registerBtn) {
+          registerBtn.classList.add("bg-navy-800", "text-white", "shadow-xs");
+          registerBtn.classList.remove("text-slate-600", "hover:text-slate-900");
+        }
+
+        populateRegisterOfficeDropdown();
+        renderRegisterView();
+      }
+    }
+
+    function formatSourceOfficeLabel(off) {
+      return `${off.sl}. ${off.name.toUpperCase()} — ${off.pincode} (${off.division})`;
+    }
+
+    function populateRegisterOfficeDropdown() {
+      const searchInput = document.getElementById("registerOfficeSearchInput");
+      const offices = MASTER_OFFICES[state.category];
+      const currentOffice = offices[state.selectedOfficeIndex] || offices[0];
+      if (searchInput && currentOffice) {
+        searchInput.value = formatSourceOfficeLabel(currentOffice);
+      }
+    }
+
+    function populateBagOfficeDropdown() {
+      const searchInput = document.getElementById("bagOfficeSearchInput");
+      const offices = MASTER_OFFICES[state.category];
+      const currentOffice = offices[state.selectedOfficeIndex] || offices[0];
+      if (searchInput && currentOffice) {
+        searchInput.value = formatSourceOfficeLabel(currentOffice);
+      }
+    }
+
+    function getReportTitleString() {
+      const unitPrefix = state.unit === "ICH" ? "ICH TRICHY/2B" : "PH TRICHY/2B";
+      const hoTag = state.category === "HO" ? " (HO)" : "";
+      return `${unitPrefix}${hoTag} - REDIRECTION REPORT FOR THE DATE ${formatDisplayDate(state.dateISO)}`;
+    }
+
+    function renderAll() {
+      updateHeaderMeta();
+      renderSummaryTable();
+      populateBagOfficeDropdown();
+      renderBagsView();
+      populateRegisterOfficeDropdown();
+      renderRegisterView();
+      updateTotalsAndKPIs();
+    }
+
+    function updateHeaderMeta() {
+      const bannerTitle = document.getElementById("reportBannerTitle");
+      if (bannerTitle) bannerTitle.textContent = getReportTitleString();
+
+      const subMeta = document.getElementById("reportSubMeta");
+      if (subMeta) {
+        const groupLabel = state.category === "SO" ? "26 Sub Offices (SO)" : "8 Head Offices (HO)";
+        const streamLabel = state.unit === "ICH" ? "Speed Post Stream" : "Parcel Stream";
+        subMeta.textContent = `${groupLabel} • ${streamLabel}`;
+      }
+
+      const activePages = MASTER_OFFICES[state.category].filter((_, idx) => (state.records[idx]?.articles || []).length > 0).length;
+      const wordBtnLabel = document.getElementById("wordBtnLabel");
+      if (wordBtnLabel) {
+        wordBtnLabel.textContent = activePages > 0 ? `Word Register (${activePages}p .docx)` : "Word Register (.docx)";
+      }
+
+      const dirBadge = document.getElementById("activeDirBadge");
+      if (dirBadge) {
+        dirBadge.textContent = state.unit === "ICH" ? "Speed Directory (212)" : "Parcel Directory (212)";
+      }
+    }
+
+    function renderSummaryTable() {
+      const tbody = document.getElementById("summaryTableBody");
+      if (!tbody) return;
+      const offices = MASTER_OFFICES[state.category];
+      tbody.innerHTML = "";
+
+      offices.forEach((off, idx) => {
+        const rec = state.records[idx];
+        const loggedCount = (rec.articles || []).length;
+        const bagsCount = (rec.bagClosures || []).length;
+        const tot = parseInt(rec.total, 10) || 0;
+        const wrg = parseInt(rec.wrong, 10) || 0;
+        const pct = tot > 0 ? ((wrg / tot) * 100).toFixed(2) + "%" : "0.00%";
+        const hasMismatch = loggedCount > 0 && loggedCount !== wrg;
+
+        const tr = document.createElement("tr");
+        tr.className = idx % 2 === 0 ? "bg-white hover:bg-slate-50/90" : "bg-slate-50/60 hover:bg-slate-100/70";
+        tr.innerHTML = `
+          <td class="py-2 px-2.5 text-center font-semibold text-slate-600 border-r border-slate-200">${off.sl}</td>
+          <td class="py-2 px-3 text-slate-700 border-r border-slate-200">${escapeHtml(off.division)}</td>
+          <td class="py-2 px-3 font-semibold text-slate-900 border-r border-slate-200">${escapeHtml(off.name)}</td>
+          <td class="py-2 px-2.5 text-center font-mono font-semibold text-navy-800 border-r border-slate-200">${off.pincode}</td>
+          <td class="py-1.5 px-2.5 text-center border-r border-slate-200">
+            <input type="number" min="0" inputmode="numeric" value="${escapeHtml(rec.total)}"
+              data-idx="${idx}" data-field="total" placeholder="0"
+              class="summary-num-input w-24 text-center font-semibold bg-white border border-slate-300 rounded-md px-2 py-1 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-navy-800" />
+          </td>
+          <td class="py-1.5 px-2.5 text-center border-r border-slate-200">
+            <input type="number" min="0" inputmode="numeric" value="${escapeHtml(rec.correct)}"
+              data-idx="${idx}" data-field="correct" placeholder="0"
+              ${bagsCount > 0 ? 'title="Calculated from closed bags in Correctly Addressed Register tab"' : ''}
+              class="summary-num-input w-24 text-center font-semibold text-emerald-800 ${bagsCount > 0 ? 'bg-emerald-50/80 border-emerald-300' : 'bg-white border-slate-300'} border rounded-md px-2 py-1 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+          </td>
+          <td class="py-1.5 px-2.5 text-center border-r border-slate-200">
+            <input type="number" min="0" inputmode="numeric" value="${escapeHtml(rec.wrong)}"
+              data-idx="${idx}" data-field="wrong" placeholder="0"
+              class="summary-num-input w-24 text-center font-semibold text-postred-700 bg-white border border-slate-300 rounded-md px-2 py-1 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-postred-600" />
+          </td>
+          <td id="rowPct_${idx}" class="py-2 px-2.5 text-center font-mono font-semibold text-slate-700 border-r border-slate-200">${pct}</td>
+          <td class="py-1.5 px-2 text-center whitespace-nowrap">
+            <div class="inline-flex items-center gap-1">
+              <button type="button" onclick="openOfficeRegister(${idx})"
+                title="Log redirected articles"
+                class="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold ${loggedCount > 0 ? 'bg-navy-800 text-white hover:bg-navy-900' : 'bg-slate-100 text-slate-700 hover:bg-navy-100 hover:text-navy-900'} transition">
+                <span>${loggedCount > 0 ? `${loggedCount} Redir` : '+Redir'}</span>
+                ${hasMismatch ? '<span title="Logged articles differ from summary Redirected count" class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>' : ''}
+              </button>
+              <button type="button" onclick="openOfficeBags(${idx})"
+                title="Log closed bag counts in Correctly Addressed Register"
+                class="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold ${bagsCount > 0 ? 'bg-emerald-700 text-white hover:bg-emerald-800' : 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border border-emerald-200'} transition">
+                <span>${bagsCount > 0 ? `${bagsCount} Bag${bagsCount === 1 ? '' : 's'}` : '+Bag'}</span>
+              </button>
+            </div>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      tbody.querySelectorAll(".summary-num-input").forEach(input => {
+        input.addEventListener("input", handleSummaryInputChange);
+      });
+    }
+
+    function handleSummaryInputChange(e) {
+      const idx = parseInt(e.target.dataset.idx, 10);
+      const field = e.target.dataset.field;
+      const rawVal = e.target.value.trim();
+      const rec = state.records[idx];
+
+      rec[field] = rawVal === "" ? "" : String(Math.max(0, parseInt(rawVal, 10) || 0));
+
+      const totNum = parseInt(rec.total, 10);
+      const corNum = parseInt(rec.correct, 10);
+      const wrgNum = parseInt(rec.wrong, 10);
+
+      if (field === "total" && !isNaN(totNum)) {
+        if (!isNaN(corNum) && totNum >= corNum) {
+          rec.wrong = String(totNum - corNum);
+        } else if (!isNaN(wrgNum) && totNum >= wrgNum) {
+          rec.correct = String(totNum - wrgNum);
+        }
+      } else if (field === "correct" && !isNaN(corNum)) {
+        if (!isNaN(totNum) && totNum >= corNum) {
+          rec.wrong = String(totNum - corNum);
+        } else if (!isNaN(wrgNum)) {
+          rec.total = String(corNum + wrgNum);
+        }
+      } else if (field === "wrong" && !isNaN(wrgNum)) {
+        if (!isNaN(totNum) && totNum >= wrgNum) {
+          rec.correct = String(totNum - wrgNum);
+        } else if (!isNaN(corNum)) {
+          rec.total = String(corNum + wrgNum);
+        }
+      }
+
+      const rowInputs = document.querySelectorAll(`.summary-num-input[data-idx="${idx}"]`);
+      rowInputs.forEach(inp => {
+        const f = inp.dataset.field;
+        if (inp !== e.target) {
+          inp.value = rec[f];
+        }
+      });
+
+      const finalTot = parseInt(rec.total, 10) || 0;
+      const finalWrg = parseInt(rec.wrong, 10) || 0;
+      const pctCell = document.getElementById(`rowPct_${idx}`);
+      if (pctCell) {
+        pctCell.textContent = finalTot > 0 ? ((finalWrg / finalTot) * 100).toFixed(2) + "%" : "0.00%";
+      }
+
+      saveCurrentDataset();
+      updateTotalsAndKPIs();
+    }
+
+    function updateTotalsAndKPIs() {
+      const offices = MASTER_OFFICES[state.category];
+      let sumRec = 0;
+      let sumCor = 0;
+      let sumWrg = 0;
+      let sumLogged = 0;
+      let sumBags = 0;
+
+      offices.forEach((_, idx) => {
+        const r = state.records[idx];
+        sumRec += parseInt(r.total, 10) || 0;
+        sumCor += parseInt(r.correct, 10) || 0;
+        sumWrg += parseInt(r.wrong, 10) || 0;
+        sumLogged += (r.articles || []).length;
+        sumBags += (r.bagClosures || []).length;
+      });
+
+      const overallPct = sumRec > 0 ? ((sumWrg / sumRec) * 100).toFixed(2) + "%" : "0.00%";
+
+      const setEl = (id, text) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = text;
+      };
+
+      setEl("kpiReceived", sumRec.toLocaleString());
+      setEl("kpiCorrect", sumCor.toLocaleString());
+      setEl("kpiWrong", sumWrg.toLocaleString());
+      setEl("kpiPct", overallPct);
+
+      setEl("footTotalReceived", sumRec.toLocaleString());
+      setEl("footTotalCorrect", sumCor.toLocaleString());
+      setEl("footTotalWrong", sumWrg.toLocaleString());
+      setEl("footTotalPct", overallPct);
+      setEl("footTotalLogged", `${sumBags} Bags / ${sumLogged} Redir`);
+      setEl("totalBagsPill", sumBags);
+      setEl("totalLoggedPill", sumLogged);
+      updateHeaderMeta();
+    }
+
+    function openOfficeBags(idx) {
+      state.selectedOfficeIndex = idx;
+      switchTab("bags");
+      const countInput = document.getElementById("inputBagCount");
+      if (countInput) countInput.focus();
+    }
+
+    function openOfficeRegister(idx) {
+      state.selectedOfficeIndex = idx;
+      switchTab("register");
+      const artInput = document.getElementById("inputArticleNo");
+      if (artInput) artInput.focus();
+    }
+
+    function setDefaultBagTime() {
+      const timeInput = document.getElementById("inputBagTime");
+      if (!timeInput) return;
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, "0");
+      const mm = String(now.getMinutes()).padStart(2, "0");
+      timeInput.value = `${hh}:${mm}`;
+    }
+
+    // =========================================================================
+    // 5A. BAG CLOSURE ENTRY (CORRECTLY ADDRESSED ARTICLES LOG & AUTO-SUM)
+    // =========================================================================
+    let bagAcMatches = [];
+    let bagAcActiveIndex = -1;
+
+    function renderBagOfficeAutocomplete(query) {
+      const listEl = document.getElementById("bagOfficeAutocompleteList");
+      bagAcMatches = filterSourceOffices(query);
+
+      if (bagAcMatches.length === 0) {
+        listEl.innerHTML = `
+          <div class="px-3 py-2.5 text-xs text-slate-500">
+            No matching office found. Try searching by office letters, PIN code, or division.
+          </div>
+        `;
+        listEl.classList.remove("hidden");
+        return;
+      }
+
+      const selectedPos = bagAcMatches.findIndex(m => m.idx === state.selectedOfficeIndex);
+      bagAcActiveIndex = selectedPos >= 0 ? selectedPos : 0;
+
+      listEl.innerHTML = bagAcMatches.map((item, i) => {
+        const { off, idx } = item;
+        const isActive = i === bagAcActiveIndex;
+        const isCurrent = idx === state.selectedOfficeIndex;
+        const bagsCount = (state.records[idx].bagClosures || []).length;
+        const correctCount = parseInt(state.records[idx].correct, 10) || 0;
+
+        return `
+          <button type="button" data-bag-ac-idx="${i}"
+            class="w-full text-left px-3 py-2 flex items-center justify-between gap-2 transition ${isActive ? 'bg-emerald-100 text-emerald-950' : 'bg-white hover:bg-emerald-50 text-slate-800'}">
+            <div class="min-w-0">
+              <div class="text-xs font-bold text-slate-900 truncate flex items-center gap-1.5">
+                <span>${off.sl}. ${escapeHtml(off.name.toUpperCase())}</span>
+                ${isCurrent ? '<span class="px-1.5 py-0.2 rounded bg-emerald-700 text-white text-[10px] font-semibold">Active</span>' : ''}
+              </div>
+              <div class="text-[11px] text-slate-500 truncate">${escapeHtml(off.division)} • ${bagsCount} Bag${bagsCount === 1 ? '' : 's'} Closed (${correctCount} Correct)</div>
+            </div>
+            <span class="shrink-0 font-mono text-xs font-bold px-2 py-0.5 rounded bg-emerald-800 text-white">${escapeHtml(off.pincode)}</span>
+          </button>
+        `;
+      }).join("");
+
+      listEl.classList.remove("hidden");
+
+      listEl.querySelectorAll("button[data-bag-ac-idx]").forEach(btn => {
+        btn.addEventListener("mousedown", (ev) => {
+          ev.preventDefault();
+          const listPos = parseInt(btn.dataset.bagAcIdx, 10);
+          selectBagOfficeSuggestion(listPos, true);
+        });
+      });
+
+      const activeBtn = listEl.querySelector(`button[data-bag-ac-idx="${bagAcActiveIndex}"]`);
+      if (activeBtn) activeBtn.scrollIntoView({ block: "nearest" });
+    }
+
+    function updateBagAutocompleteHighlight() {
+      const listEl = document.getElementById("bagOfficeAutocompleteList");
+      const buttons = listEl.querySelectorAll("button[data-bag-ac-idx]");
+      buttons.forEach((btn, i) => {
+        if (i === bagAcActiveIndex) {
+          btn.classList.remove("bg-white", "hover:bg-emerald-50", "text-slate-800");
+          btn.classList.add("bg-emerald-100", "text-emerald-950");
+          btn.scrollIntoView({ block: "nearest" });
+        } else {
+          btn.classList.remove("bg-emerald-100", "text-emerald-950");
+          btn.classList.add("bg-white", "hover:bg-emerald-50", "text-slate-800");
+        }
+      });
+    }
+
+    function selectBagOfficeSuggestion(listPos, moveFocusToCount = true) {
+      const item = bagAcMatches[listPos];
+      if (!item) return;
+
+      state.selectedOfficeIndex = item.idx;
+      populateBagOfficeDropdown();
+      renderBagsView();
+      hideBagOfficeAutocomplete();
+
+      if (moveFocusToCount) {
+        const countInput = document.getElementById("inputBagCount");
+        countInput.focus();
+        countInput.select();
+      }
+    }
+
+    function hideBagOfficeAutocomplete() {
+      const listEl = document.getElementById("bagOfficeAutocompleteList");
+      if (listEl) {
+        listEl.classList.add("hidden");
+        listEl.innerHTML = "";
+      }
+      bagAcMatches = [];
+      bagAcActiveIndex = -1;
+    }
+
+    function setupBagOfficeAutocomplete() {
+      const searchInput = document.getElementById("bagOfficeSearchInput");
+      const clearBtn = document.getElementById("clearBagOfficeBtn");
+      const toggleBtn = document.getElementById("toggleBagOfficeBtn");
+      const wrapper = document.getElementById("bagOfficeSearchWrapper");
+      if (!searchInput || !clearBtn || !toggleBtn || !wrapper) return;
+
+      searchInput.addEventListener("focus", () => {
+        searchInput.select();
+        renderBagOfficeAutocomplete("");
+      });
+
+      searchInput.addEventListener("input", () => {
+        renderBagOfficeAutocomplete(searchInput.value);
+      });
+
+      searchInput.addEventListener("blur", () => {
+        setTimeout(() => {
+          hideBagOfficeAutocomplete();
+          populateBagOfficeDropdown();
+        }, 120);
+      });
+
+      clearBtn.addEventListener("mousedown", (e) => {
+        e.preventDefault();
+        searchInput.value = "";
+        searchInput.focus();
+        renderBagOfficeAutocomplete("");
+      });
+
+      toggleBtn.addEventListener("mousedown", (e) => {
+        e.preventDefault();
+        const listEl = document.getElementById("bagOfficeAutocompleteList");
+        if (!listEl.classList.contains("hidden")) {
+          hideBagOfficeAutocomplete();
+        } else {
+          searchInput.focus();
+          renderBagOfficeAutocomplete("");
+        }
+      });
+
+      searchInput.addEventListener("keydown", (e) => {
+        const listEl = document.getElementById("bagOfficeAutocompleteList");
+        if (listEl.classList.contains("hidden") || bagAcMatches.length === 0) {
+          if (e.key === "ArrowDown") {
+            e.preventDefault();
+            renderBagOfficeAutocomplete("");
+          }
+          return;
+        }
+
+        if (e.key === "ArrowDown") {
+          e.preventDefault();
+          bagAcActiveIndex = (bagAcActiveIndex + 1) % bagAcMatches.length;
+          updateBagAutocompleteHighlight();
+        } else if (e.key === "ArrowUp") {
+          e.preventDefault();
+          bagAcActiveIndex = (bagAcActiveIndex - 1 + bagAcMatches.length) % bagAcMatches.length;
+          updateBagAutocompleteHighlight();
+        } else if (e.key === "Enter") {
+          e.preventDefault();
+          if (bagAcActiveIndex >= 0 && bagAcActiveIndex < bagAcMatches.length) {
+            selectBagOfficeSuggestion(bagAcActiveIndex, true);
+          }
+        } else if (e.key === "Escape") {
+          hideBagOfficeAutocomplete();
+          populateBagOfficeDropdown();
+        }
+      });
+
+      document.addEventListener("click", (e) => {
+        if (!wrapper.contains(e.target)) {
+          hideBagOfficeAutocomplete();
+        }
+      });
+    }
+
+    function reconcileSummaryFromBags(idx) {
+      const rec = state.records[idx];
+      const bags = rec.bagClosures || [];
+      const sumCorrect = bags.reduce((acc, b) => acc + (parseInt(b.count, 10) || 0), 0);
+      const wrongCount = parseInt(rec.wrong, 10) || 0;
+
+      if (bags.length > 0) {
+        rec.correct = String(sumCorrect);
+        rec.total = String(sumCorrect + wrongCount);
+      } else {
+        rec.correct = "";
+        rec.total = wrongCount > 0 ? String(wrongCount) : "";
+      }
+    }
+
+    function renderBagsView() {
+      const idx = state.selectedOfficeIndex;
+      const office = MASTER_OFFICES[state.category][idx];
+      const rec = state.records[idx];
+      const bags = rec.bagClosures || [];
+      const sumCorrect = bags.reduce((acc, b) => acc + (parseInt(b.count, 10) || 0), 0);
+
+      document.getElementById("bagTableHeading").textContent = `${office.name.toUpperCase()} — ${office.pincode} (${office.division})`;
+      document.getElementById("bagOfficeClosedCount").textContent = `${bags.length} Bag${bags.length === 1 ? "" : "s"}`;
+      document.getElementById("bagOfficeCorrectSum").textContent = `${sumCorrect.toLocaleString()} Article${sumCorrect === 1 ? "" : "s"}`;
+      document.getElementById("bagTableTotalCell").textContent = sumCorrect.toLocaleString();
+
+      const tbody = document.getElementById("bagTableBody");
+      tbody.innerHTML = "";
+
+      if (bags.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="5" class="py-8 px-4 text-center text-slate-400 text-xs sm:text-sm">
+              No bag closures recorded yet for <strong>${office.name.toUpperCase()} (${office.pincode})</strong>. Enter the closed bag's article count above.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      bags.forEach((bItem, bIdx) => {
+        const tr = document.createElement("tr");
+        tr.className = bIdx % 2 === 0 ? "bg-white hover:bg-slate-50" : "bg-slate-50/60 hover:bg-slate-100/60";
+        tr.innerHTML = `
+          <td class="py-2 px-3 text-center font-semibold text-slate-700 border-r border-slate-200">Bag #${bIdx + 1}</td>
+          <td class="py-2 px-3 text-center font-mono text-slate-600 border-r border-slate-200">${escapeHtml(bItem.time || "—")}</td>
+          <td class="py-2 px-3 text-center font-mono font-bold text-emerald-800 border-r border-slate-200">${(parseInt(bItem.count, 10) || 0).toLocaleString()}</td>
+          <td class="py-2 px-3 text-slate-700 border-r border-slate-200">${escapeHtml(bItem.remarks || "—")}</td>
+          <td class="py-2 px-3 text-center whitespace-nowrap">
+            <button type="button" onclick="editBagClosure(${bIdx})"
+              class="px-2 py-1 rounded-md text-xs font-semibold text-navy-800 hover:bg-navy-800 hover:text-white transition mr-1">
+              Edit
+            </button>
+            <button type="button" onclick="deleteBagClosure(${bIdx})"
+              class="px-2 py-1 rounded-md text-xs font-semibold text-postred-600 hover:bg-postred-600 hover:text-white transition">
+              Delete
+            </button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function handleAddBagClosure(e) {
+      e.preventDefault();
+      const idx = state.selectedOfficeIndex;
+      const office = MASTER_OFFICES[state.category][idx];
+      const rec = state.records[idx];
+      if (!Array.isArray(rec.bagClosures)) rec.bagClosures = [];
+
+      const countVal = parseInt(document.getElementById("inputBagCount").value, 10);
+      const timeVal = document.getElementById("inputBagTime").value.trim();
+      const remarksVal = document.getElementById("inputBagRemarks").value.trim().toUpperCase();
+
+      if (isNaN(countVal) || countVal <= 0) {
+        showToast("Please enter a valid article count greater than 0 for the closed bag.", "error");
+        return;
+      }
+
+      if (remarksVal && !/^[A-Z]{3}\d{10}$/.test(remarksVal)) {
+        showToast("Invalid Bag ID: Must be 3 alphabets followed by 10 digits (e.g. EBP0012345678).", "error");
+        const bagIdInput = document.getElementById("inputBagRemarks");
+        bagIdInput.focus();
+        bagIdInput.select();
+        return;
+      }
+
+      rec.bagClosures.push({
+        count: countVal,
+        time: timeVal,
+        remarks: remarksVal
+      });
+
+      reconcileSummaryFromBags(idx);
+      saveCurrentDataset();
+      populateBagOfficeDropdown();
+      renderBagsView();
+      updateTotalsAndKPIs();
+
+      document.getElementById("inputBagCount").value = "";
+      document.getElementById("inputBagRemarks").value = "";
+      setDefaultBagTime();
+      document.getElementById("inputBagCount").focus();
+
+      showToast(`Added Bag #${rec.bagClosures.length} (${countVal} articles) to ${office.name.toUpperCase()}.`, "success");
+    }
+
+    function deleteBagClosure(bagIdx) {
+      const idx = state.selectedOfficeIndex;
+      const rec = state.records[idx];
+      const removed = rec.bagClosures.splice(bagIdx, 1)[0];
+
+      reconcileSummaryFromBags(idx);
+      saveCurrentDataset();
+      populateBagOfficeDropdown();
+      renderBagsView();
+      updateTotalsAndKPIs();
+      showToast(`Removed Bag entry (${removed.count} articles).`, "info");
+    }
+
+    function editBagClosure(bagIdx) {
+      const idx = state.selectedOfficeIndex;
+      const rec = state.records[idx];
+      const item = rec.bagClosures[bagIdx];
+      if (!item) return;
+
+      document.getElementById("inputBagCount").value = item.count;
+      document.getElementById("inputBagTime").value = item.time || "";
+      document.getElementById("inputBagRemarks").value = item.remarks || "";
+
+      rec.bagClosures.splice(bagIdx, 1);
+      reconcileSummaryFromBags(idx);
+      saveCurrentDataset();
+      populateBagOfficeDropdown();
+      renderBagsView();
+      updateTotalsAndKPIs();
+
+      const countInput = document.getElementById("inputBagCount");
+      countInput.focus();
+      countInput.select();
+      showToast(`Loaded Bag (${item.count} articles) into form for editing.`, "info");
+    }
+
+    // =========================================================================
+    // 5B. SOURCE OFFICE AUTOCOMPLETE (SELECT OFFICE FOR REDIRECTED ENTRY)
+    // =========================================================================
+    let sourceAcMatches = [];
+    let sourceAcActiveIndex = -1;
+
+    function filterSourceOffices(rawQuery) {
+      const offices = MASTER_OFFICES[state.category];
+      const q = rawQuery.trim().toUpperCase();
+      const allMapped = offices.map((off, idx) => ({ off, idx }));
+
+      if (!q) return allMapped;
+
+      const tokens = q.split(/\s+/).filter(Boolean);
+      const scored = [];
+
+      allMapped.forEach(({ off, idx }) => {
+        const nameNorm = off.name.replace(/\./g, "").toUpperCase();
+        const pinNorm = off.pincode;
+        const divNorm = off.division.toUpperCase();
+        const slStr = String(off.sl);
+        const haystack = `${slStr} ${nameNorm} ${pinNorm} ${divNorm}`;
+
+        const allMatch = tokens.every(tok => haystack.includes(tok));
+        if (!allMatch) return;
+
+        let score = 0;
+        if (nameNorm === q || pinNorm === q || slStr === q) score += 100;
+        else if (nameNorm.startsWith(q)) score += 80;
+        else if (tokens.every(tok => nameNorm.includes(tok))) score += 65;
+        else if (pinNorm.startsWith(q)) score += 55;
+        else score += 35;
+
+        scored.push({ off, idx, score });
+      });
+
+      scored.sort((a, b) => b.score - a.score || a.idx - b.idx);
+      return scored;
+    }
+
+    function renderSourceOfficeAutocomplete(query) {
+      const listEl = document.getElementById("sourceOfficeAutocompleteList");
+      sourceAcMatches = filterSourceOffices(query);
+
+      if (sourceAcMatches.length === 0) {
+        listEl.innerHTML = `
+          <div class="px-3 py-2.5 text-xs text-slate-500">
+            No matching office found. Try searching by office letters, PIN code, or division.
+          </div>
+        `;
+        listEl.classList.remove("hidden");
+        return;
+      }
+
+      const selectedPos = sourceAcMatches.findIndex(m => m.idx === state.selectedOfficeIndex);
+      sourceAcActiveIndex = selectedPos >= 0 ? selectedPos : 0;
+
+      listEl.innerHTML = sourceAcMatches.map((item, i) => {
+        const { off, idx } = item;
+        const isActive = i === sourceAcActiveIndex;
+        const isCurrent = idx === state.selectedOfficeIndex;
+        const loggedCount = state.records[idx].articles.length;
+        const wrongCount = parseInt(state.records[idx].wrong, 10) || 0;
+
+        return `
+          <button type="button" data-src-ac-idx="${i}"
+            class="w-full text-left px-3 py-2 flex items-center justify-between gap-2 transition ${isActive ? 'bg-navy-100 text-navy-900' : 'bg-white hover:bg-navy-50 text-slate-800'}">
+            <div class="min-w-0">
+              <div class="text-xs font-bold text-slate-900 truncate flex items-center gap-1.5">
+                <span>${off.sl}. ${escapeHtml(off.name.toUpperCase())}</span>
+                ${isCurrent ? '<span class="px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-800 text-[10px] font-semibold">Active</span>' : ''}
+              </div>
+              <div class="text-[11px] text-slate-500 truncate">${escapeHtml(off.division)} • Logged: ${loggedCount} / Redirected: ${wrongCount}</div>
+            </div>
+            <span class="shrink-0 font-mono text-xs font-bold px-2 py-0.5 rounded bg-navy-800 text-white">${escapeHtml(off.pincode)}</span>
+          </button>
+        `;
+      }).join("");
+
+      listEl.classList.remove("hidden");
+
+      listEl.querySelectorAll("button[data-src-ac-idx]").forEach(btn => {
+        btn.addEventListener("mousedown", (ev) => {
+          ev.preventDefault();
+          const listPos = parseInt(btn.dataset.srcAcIdx, 10);
+          selectSourceOfficeSuggestion(listPos, true);
+        });
+      });
+
+      const activeBtn = listEl.querySelector(`button[data-src-ac-idx="${sourceAcActiveIndex}"]`);
+      if (activeBtn) activeBtn.scrollIntoView({ block: "nearest" });
+    }
+
+    function updateSourceAutocompleteHighlight() {
+      const listEl = document.getElementById("sourceOfficeAutocompleteList");
+      const buttons = listEl.querySelectorAll("button[data-src-ac-idx]");
+      buttons.forEach((btn, i) => {
+        if (i === sourceAcActiveIndex) {
+          btn.classList.remove("bg-white", "hover:bg-navy-50", "text-slate-800");
+          btn.classList.add("bg-navy-100", "text-navy-900");
+          btn.scrollIntoView({ block: "nearest" });
+        } else {
+          btn.classList.remove("bg-navy-100", "text-navy-900");
+          btn.classList.add("bg-white", "hover:bg-navy-50", "text-slate-800");
+        }
+      });
+    }
+
+    function selectSourceOfficeSuggestion(listPos, moveFocusToArticle = true) {
+      const item = sourceAcMatches[listPos];
+      if (!item) return;
+
+      state.selectedOfficeIndex = item.idx;
+      populateRegisterOfficeDropdown();
+      renderRegisterView();
+      hideSourceOfficeAutocomplete();
+
+      if (moveFocusToArticle) {
+        document.getElementById("inputArticleNo").focus();
+      }
+    }
+
+    function hideSourceOfficeAutocomplete() {
+      const listEl = document.getElementById("sourceOfficeAutocompleteList");
+      if (listEl) {
+        listEl.classList.add("hidden");
+        listEl.innerHTML = "";
+      }
+      sourceAcMatches = [];
+      sourceAcActiveIndex = -1;
+    }
+
+    function setupSourceOfficeAutocomplete() {
+      const searchInput = document.getElementById("registerOfficeSearchInput");
+      const clearBtn = document.getElementById("clearSourceOfficeBtn");
+      const toggleBtn = document.getElementById("toggleSourceOfficeBtn");
+      const wrapper = document.getElementById("sourceOfficeSearchWrapper");
+
+      searchInput.addEventListener("focus", () => {
+        searchInput.select();
+        renderSourceOfficeAutocomplete("");
+      });
+
+      searchInput.addEventListener("input", () => {
+        renderSourceOfficeAutocomplete(searchInput.value);
+      });
+
+      searchInput.addEventListener("blur", () => {
+        setTimeout(() => {
+          hideSourceOfficeAutocomplete();
+          populateRegisterOfficeDropdown();
+        }, 120);
+      });
+
+      clearBtn.addEventListener("mousedown", (e) => {
+        e.preventDefault();
+        searchInput.value = "";
+        searchInput.focus();
+        renderSourceOfficeAutocomplete("");
+      });
+
+      toggleBtn.addEventListener("mousedown", (e) => {
+        e.preventDefault();
+        const listEl = document.getElementById("sourceOfficeAutocompleteList");
+        if (!listEl.classList.contains("hidden")) {
+          hideSourceOfficeAutocomplete();
+        } else {
+          searchInput.focus();
+          renderSourceOfficeAutocomplete("");
+        }
+      });
+
+      searchInput.addEventListener("keydown", (e) => {
+        const listEl = document.getElementById("sourceOfficeAutocompleteList");
+        if (listEl.classList.contains("hidden") || sourceAcMatches.length === 0) {
+          if (e.key === "ArrowDown") {
+            e.preventDefault();
+            renderSourceOfficeAutocomplete("");
+          }
+          return;
+        }
+
+        if (e.key === "ArrowDown") {
+          e.preventDefault();
+          sourceAcActiveIndex = (sourceAcActiveIndex + 1) % sourceAcMatches.length;
+          updateSourceAutocompleteHighlight();
+        } else if (e.key === "ArrowUp") {
+          e.preventDefault();
+          sourceAcActiveIndex = (sourceAcActiveIndex - 1 + sourceAcMatches.length) % sourceAcMatches.length;
+          updateSourceAutocompleteHighlight();
+        } else if (e.key === "Enter") {
+          e.preventDefault();
+          if (sourceAcActiveIndex >= 0 && sourceAcActiveIndex < sourceAcMatches.length) {
+            selectSourceOfficeSuggestion(sourceAcActiveIndex, true);
+          }
+        } else if (e.key === "Escape") {
+          hideSourceOfficeAutocomplete();
+          populateRegisterOfficeDropdown();
+        }
+      });
+
+      document.addEventListener("click", (e) => {
+        if (wrapper && !wrapper.contains(e.target)) {
+          hideSourceOfficeAutocomplete();
+        }
+      });
+    }
+
+    function renderRegisterView() {
+      const idx = state.selectedOfficeIndex;
+      const office = MASTER_OFFICES[state.category][idx];
+      const rec = state.records[idx];
+      const articles = rec.articles;
+
+      document.getElementById("registerTableHeading").textContent = `${office.name.toUpperCase()} — ${office.pincode} (${office.division})`;
+      document.getElementById("regOfficeLoggedCount").textContent = `${articles.length} Article${articles.length === 1 ? "" : "s"}`;
+
+      const summaryWrong = parseInt(rec.wrong, 10) || 0;
+      document.getElementById("regOfficeSummaryWrong").textContent = `${summaryWrong} Article${summaryWrong === 1 ? "" : "s"}`;
+
+      const syncBtn = document.getElementById("syncWrongCountBtn");
+      if (articles.length !== summaryWrong) {
+        syncBtn.classList.remove("hidden");
+      } else {
+        syncBtn.classList.add("hidden");
+      }
+
+      const tbody = document.getElementById("registerTableBody");
+      tbody.innerHTML = "";
+
+      if (articles.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="6" class="py-8 px-4 text-center text-slate-400 text-xs sm:text-sm">
+              No redirected articles logged yet for <strong>${office.name.toUpperCase()} (${office.pincode})</strong>.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      articles.forEach((item, aIdx) => {
+        const tr = document.createElement("tr");
+        tr.className = aIdx % 2 === 0 ? "bg-white hover:bg-slate-50" : "bg-slate-50/60 hover:bg-slate-100/60";
+        tr.innerHTML = `
+          <td class="py-2 px-3 text-center font-medium text-slate-600 border-r border-slate-200">${aIdx + 1}</td>
+          <td class="py-2 px-3 font-mono font-semibold text-navy-900 border-r border-slate-200">${escapeHtml(item.articleNo)}</td>
+          <td class="py-2 px-3 font-medium text-slate-800 border-r border-slate-200">${escapeHtml(item.correctOffice)}</td>
+          <td class="py-2 px-3 text-center font-mono text-slate-700 border-r border-slate-200">${escapeHtml(item.correctPincode)}</td>
+          <td class="py-2 px-3 text-slate-700 border-r border-slate-200">${escapeHtml(item.address)}</td>
+          <td class="py-2 px-3 text-center whitespace-nowrap">
+            <button type="button" onclick="editLoggedArticle(${aIdx})"
+              class="px-2 py-1 rounded-md text-xs font-semibold text-navy-800 hover:bg-navy-800 hover:text-white transition mr-1">
+              Edit
+            </button>
+            <button type="button" onclick="deleteLoggedArticle(${aIdx})"
+              class="px-2 py-1 rounded-md text-xs font-semibold text-postred-600 hover:bg-postred-600 hover:text-white transition">
+              Delete
+            </button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function handleAddArticle(e) {
+      e.preventDefault();
+      const idx = state.selectedOfficeIndex;
+      const office = MASTER_OFFICES[state.category][idx];
+      const rec = state.records[idx];
+
+      const articleNo = document.getElementById("inputArticleNo").value.trim().toUpperCase();
+      const correctOffice = document.getElementById("inputCorrectOffice").value.trim().toUpperCase();
+      const correctPincode = document.getElementById("inputCorrectPincode").value.trim();
+      const address = document.getElementById("inputAddress").value.trim().toUpperCase();
+
+      if (!/^[A-Z]{2}\d{9}[A-Z]{2}$/.test(articleNo)) {
+        showToast("Invalid Article No: Must be 2 letters + 9 digits + 2 letters (e.g. JR687046747IN).", "error");
+        const artInput = document.getElementById("inputArticleNo");
+        artInput.focus();
+        artInput.select();
+        return;
+      }
+
+      if (!correctOffice || !/^\d{6}$/.test(correctPincode) || !address) {
+        showToast("Please enter valid Correct Delivery Office, 6-digit PIN Code, and Address.", "error");
+        return;
+      }
+
+      if (correctPincode === office.pincode) {
+        showToast(`Warning: Correct PIN code (${correctPincode}) is identical to ${office.name}'s PIN code.`, "warn");
+      }
+
+      // Check for duplicate barcode across the same day/unit/category
+      let duplicateOffice = null;
+      MASTER_OFFICES[state.category].forEach((off, oIdx) => {
+        if (state.records[oIdx].articles.some(a => a.articleNo === articleNo)) {
+          duplicateOffice = off.name;
+        }
+      });
+
+      rec.articles.push({ articleNo, correctOffice, correctPincode, address });
+
+      // Remember any newly typed custom Office + PIN code for future autocomplete
+      rememberCustomOffice(correctOffice, correctPincode, address);
+      hideOfficeAutocomplete();
+
+      // Automatically keep summary Redirected count in sync if Total Received is entered
+      const newCount = rec.articles.length;
+      const totVal = parseInt(rec.total, 10);
+      const bagSum = (rec.bagClosures || []).reduce((acc, b) => acc + (parseInt(b.count, 10) || 0), 0);
+
+      if ((rec.bagClosures || []).length > 0) {
+        rec.wrong = String(newCount);
+        rec.correct = String(bagSum);
+        rec.total = String(bagSum + newCount);
+      } else if (!isNaN(totVal) && totVal >= newCount) {
+        rec.wrong = String(newCount);
+        rec.correct = String(totVal - newCount);
+      } else if (rec.wrong === "" || parseInt(rec.wrong, 10) < newCount) {
+        rec.wrong = String(newCount);
+      }
+
+      saveCurrentDataset();
+      populateRegisterOfficeDropdown();
+      renderRegisterView();
+      updateTotalsAndKPIs();
+
+      // Clear only Article No (and optionally Address) for fast consecutive entries
+      document.getElementById("inputArticleNo").value = "";
+      document.getElementById("inputArticleNo").focus();
+
+      if (duplicateOffice) {
+        showToast(`Added ${articleNo} (Note: Duplicate barcode already logged under ${duplicateOffice}).`, "warn");
+      } else {
+        showToast(`Article ${articleNo} added to ${office.name.toUpperCase()}.`, "success");
+      }
+    }
+
+    function deleteLoggedArticle(articleIdx) {
+      const idx = state.selectedOfficeIndex;
+      const rec = state.records[idx];
+      const removed = rec.articles.splice(articleIdx, 1)[0];
+
+      const newCount = rec.articles.length;
+      const totVal = parseInt(rec.total, 10);
+      const bagSum = (rec.bagClosures || []).reduce((acc, b) => acc + (parseInt(b.count, 10) || 0), 0);
+
+      if ((rec.bagClosures || []).length > 0) {
+        rec.wrong = String(newCount);
+        rec.correct = String(bagSum);
+        rec.total = String(bagSum + newCount);
+      } else if (!isNaN(totVal) && totVal >= newCount) {
+        rec.wrong = String(newCount);
+        rec.correct = String(totVal - newCount);
+      } else {
+        rec.wrong = newCount > 0 ? String(newCount) : "";
+      }
+
+      saveCurrentDataset();
+      populateRegisterOfficeDropdown();
+      renderRegisterView();
+      updateTotalsAndKPIs();
+      showToast(`Removed article ${removed.articleNo}.`, "info");
+    }
+
+    function editLoggedArticle(articleIdx) {
+      const idx = state.selectedOfficeIndex;
+      const rec = state.records[idx];
+      const item = rec.articles[articleIdx];
+      if (!item) return;
+
+      document.getElementById("inputArticleNo").value = item.articleNo;
+      document.getElementById("inputCorrectOffice").value = item.correctOffice;
+      document.getElementById("inputCorrectPincode").value = item.correctPincode;
+      document.getElementById("inputAddress").value = item.address;
+
+      rec.articles.splice(articleIdx, 1);
+
+      const newCount = rec.articles.length;
+      const totVal = parseInt(rec.total, 10);
+      const bagSum = (rec.bagClosures || []).reduce((acc, b) => acc + (parseInt(b.count, 10) || 0), 0);
+
+      if ((rec.bagClosures || []).length > 0) {
+        rec.wrong = String(newCount);
+        rec.correct = String(bagSum);
+        rec.total = String(bagSum + newCount);
+      } else if (!isNaN(totVal) && totVal >= newCount) {
+        rec.wrong = String(newCount);
+        rec.correct = String(totVal - newCount);
+      } else {
+        rec.wrong = newCount > 0 ? String(newCount) : "";
+      }
+
+      saveCurrentDataset();
+      populateRegisterOfficeDropdown();
+      renderRegisterView();
+      updateTotalsAndKPIs();
+      document.getElementById("inputArticleNo").focus();
+      showToast(`Loaded ${item.articleNo} into form for editing.`, "info");
+    }
+
+    function syncRegisterCountToSummary() {
+      const idx = state.selectedOfficeIndex;
+      const rec = state.records[idx];
+      const loggedCount = rec.articles.length;
+      const totVal = parseInt(rec.total, 10);
+
+      rec.wrong = String(loggedCount);
+      if (!isNaN(totVal) && totVal >= loggedCount) {
+        rec.correct = String(totVal - loggedCount);
+      } else if (!isNaN(parseInt(rec.correct, 10))) {
+        rec.total = String((parseInt(rec.correct, 10) || 0) + loggedCount);
+      }
+
+      saveCurrentDataset();
+      renderRegisterView();
+      updateTotalsAndKPIs();
+      showToast(`Synced redirected count (${loggedCount}) to Summary sheet.`, "success");
+    }
+
+    // =========================================================================
+    // 7. CORRECT OFFICE AUTOCOMPLETE (KEYBOARD & TOUCH FRIENDLY)
+    // =========================================================================
+    let acMatches = [];
+    let acActiveIndex = -1;
+
+    function searchOfficeDirectory(rawQuery) {
+      const q = rawQuery.trim().toUpperCase();
+      if (!q) return [];
+
+      const tokens = q.split(/\s+/).filter(Boolean);
+      const directory = getMergedOfficeDirectory();
+      const scored = [];
+
+      directory.forEach(entry => {
+        const officeNorm = entry.office.replace(/\./g, "").toUpperCase();
+        const pinNorm = entry.pincode;
+        const kwNorm = (entry.keywords || "").replace(/\./g, "").toUpperCase();
+        const divNorm = (entry.division || "").toUpperCase();
+        const haystack = `${officeNorm} ${pinNorm} ${kwNorm} ${divNorm}`;
+
+        // Every typed word/fragment must match somewhere in office name, PIN, or locality keywords
+        const allMatch = tokens.every(tok => haystack.includes(tok));
+        if (!allMatch) return;
+
+        let score = 0;
+        let matchedKeyword = "";
+
+        if (officeNorm === q || pinNorm === q) score += 100;
+        else if (officeNorm.startsWith(q)) score += 80;
+        else if (tokens.every(tok => officeNorm.includes(tok))) score += 60;
+        else if (pinNorm.startsWith(q)) score += 55;
+        else {
+          score += 35;
+          // Identify which locality keyword matched to show a helpful hint badge
+          const kwWords = kwNorm.split(/\s+/);
+          const hit = kwWords.find(w => tokens.some(tok => w.includes(tok)));
+          if (hit) matchedKeyword = hit;
+        }
+
+        if (entry.isCustom) score += 10;
+
+        scored.push({ ...entry, score, matchedKeyword });
+      });
+
+      scored.sort((a, b) => b.score - a.score || a.office.localeCompare(b.office));
+      return scored.slice(0, 12);
+    }
+
+    function renderOfficeAutocomplete(query) {
+      const listEl = document.getElementById("officeAutocompleteList");
+      acMatches = searchOfficeDirectory(query);
+      acActiveIndex = acMatches.length > 0 ? 0 : -1;
+
+      if (acMatches.length === 0) {
+        listEl.classList.add("hidden");
+        listEl.innerHTML = "";
+        return;
+      }
+
+      listEl.innerHTML = acMatches.map((item, i) => {
+        const isActive = i === acActiveIndex;
+        const badge = item.matchedKeyword
+          ? `<span class="ml-1.5 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-semibold">Via: ${escapeHtml(item.matchedKeyword)}</span>`
+          : (item.isCustom ? `<span class="ml-1.5 px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-semibold">Saved</span>` : "");
+
+        return `
+          <button type="button" data-ac-idx="${i}"
+            class="w-full text-left px-3 py-2 flex items-center justify-between gap-2 transition ${isActive ? 'bg-navy-100 text-navy-900' : 'bg-white hover:bg-navy-50 text-slate-800'}">
+            <div class="min-w-0">
+              <div class="text-xs font-bold text-slate-900 truncate">${escapeHtml(item.office)}${badge}</div>
+              <div class="text-[11px] text-slate-500 truncate">${escapeHtml(item.division)}</div>
+            </div>
+            <span class="shrink-0 font-mono text-xs font-bold px-2 py-0.5 rounded bg-navy-800 text-white">${escapeHtml(item.pincode)}</span>
+          </button>
+        `;
+      }).join("");
+
+      listEl.classList.remove("hidden");
+
+      // Use mousedown/touchstart so selection fires before input blur hides the menu
+      listEl.querySelectorAll("button[data-ac-idx]").forEach(btn => {
+        btn.addEventListener("mousedown", (ev) => {
+          ev.preventDefault();
+          const selIdx = parseInt(btn.dataset.acIdx, 10);
+          selectOfficeSuggestion(selIdx);
+        });
+      });
+    }
+
+    function updateAutocompleteHighlight() {
+      const listEl = document.getElementById("officeAutocompleteList");
+      const buttons = listEl.querySelectorAll("button[data-ac-idx]");
+      buttons.forEach((btn, i) => {
+        if (i === acActiveIndex) {
+          btn.classList.remove("bg-white", "hover:bg-navy-50", "text-slate-800");
+          btn.classList.add("bg-navy-100", "text-navy-900");
+          btn.scrollIntoView({ block: "nearest" });
+        } else {
+          btn.classList.remove("bg-navy-100", "text-navy-900");
+          btn.classList.add("bg-white", "hover:bg-navy-50", "text-slate-800");
+        }
+      });
+    }
+
+    function selectOfficeSuggestion(idx) {
+      const item = acMatches[idx];
+      if (!item) return;
+
+      const officeInput = document.getElementById("inputCorrectOffice");
+      const pinInput = document.getElementById("inputCorrectPincode");
+      const addrInput = document.getElementById("inputAddress");
+
+      officeInput.value = item.office;
+      pinInput.value = item.pincode;
+      hideOfficeAutocomplete();
+      addrInput.focus();
+    }
+
+    function hideOfficeAutocomplete() {
+      const listEl = document.getElementById("officeAutocompleteList");
+      if (listEl) {
+        listEl.classList.add("hidden");
+        listEl.innerHTML = "";
+      }
+      acMatches = [];
+      acActiveIndex = -1;
+    }
+
+    function setupOfficeAutocomplete() {
+      const officeInput = document.getElementById("inputCorrectOffice");
+      const pinInput = document.getElementById("inputCorrectPincode");
+      const wrapper = document.getElementById("correctOfficeWrapper");
+      if (!officeInput || !pinInput || !wrapper) return;
+
+      officeInput.addEventListener("input", () => {
+        renderOfficeAutocomplete(officeInput.value);
+      });
+
+      officeInput.addEventListener("focus", () => {
+        if (officeInput.value.trim()) {
+          renderOfficeAutocomplete(officeInput.value);
+        }
+      });
+
+      officeInput.addEventListener("blur", () => {
+        setTimeout(hideOfficeAutocomplete, 130);
+      });
+
+      officeInput.addEventListener("keydown", (e) => {
+        const listEl = document.getElementById("officeAutocompleteList");
+        if (!listEl || listEl.classList.contains("hidden") || acMatches.length === 0) return;
+
+        if (e.key === "ArrowDown") {
+          e.preventDefault();
+          acActiveIndex = (acActiveIndex + 1) % acMatches.length;
+          updateAutocompleteHighlight();
+        } else if (e.key === "ArrowUp") {
+          e.preventDefault();
+          acActiveIndex = (acActiveIndex - 1 + acMatches.length) % acMatches.length;
+          updateAutocompleteHighlight();
+        } else if (e.key === "Enter" || e.key === "Tab") {
+          if (acActiveIndex >= 0 && acActiveIndex < acMatches.length) {
+            e.preventDefault();
+            selectOfficeSuggestion(acActiveIndex);
+          }
+        } else if (e.key === "Escape") {
+          hideOfficeAutocomplete();
+        }
+      });
+
+      // Bidirectional 6-digit PIN code auto-fill
+      pinInput.addEventListener("input", () => {
+        const cleanPin = pinInput.value.replace(/\D/g, "").slice(0, 6);
+        pinInput.value = cleanPin;
+        if (cleanPin.length === 6) {
+          const matches = getMergedOfficeDirectory().filter(d => d.pincode === cleanPin);
+          if (matches.length === 1) {
+            officeInput.value = matches[0].office;
+            hideOfficeAutocomplete();
+          } else if (matches.length > 1) {
+            renderOfficeAutocomplete(cleanPin);
+          }
+        }
+      });
+
+      document.addEventListener("click", (e) => {
+        if (!wrapper.contains(e.target)) {
+          hideOfficeAutocomplete();
+        }
+      });
+    }
+
+    function getFileBaseName(prefix) {
+      const unitTag = state.unit === "ICH" ? "ICH_TRICHY_2B" : "PH_TRICHY_2B";
+      const catTag = state.category === "HO" ? "_HO" : "";
+      const dateTag = formatDisplayDate(state.dateISO);
+      return `${unitTag}${catTag}_${prefix}_${dateTag}`;
+    }
+
+    // =========================================================================
+    // 8A. EXCEL SUMMARY EXPORT (.xlsx) — EXACT FONT SIZE, ALIGNMENT, BORDERS & LAYOUT AS SUBMITTED
+    // =========================================================================
+    function downloadExcelSummary() {
+      if (typeof window.XLSX === "undefined") {
+        showToast("Excel library is still loading. Please try again.", "error");
+        return;
+      }
+
+      try {
+        const offices = MASTER_OFFICES[state.category];
+        const thinBorder = {
+          top: { style: "thin", color: { rgb: "000000" } },
+          bottom: { style: "thin", color: { rgb: "000000" } },
+          left: { style: "thin", color: { rgb: "000000" } },
+          right: { style: "thin", color: { rgb: "000000" } }
+        };
+
+        const titleStyle = {
+          font: { name: "Calibri", sz: 12, bold: true, color: { rgb: "000000" } },
+          alignment: { horizontal: "center", vertical: "center", wrapText: true },
+          border: thinBorder
+        };
+
+        const headerStyle = {
+          font: { name: "Calibri", sz: 11, bold: true, color: { rgb: "000000" } },
+          alignment: { horizontal: "center", vertical: "center", wrapText: true },
+          fill: { fgColor: { rgb: "D9E1F2" } },
+          border: thinBorder
+        };
+
+        const dataCenterStyle = {
+          font: { name: "Calibri", sz: 11, bold: false, color: { rgb: "000000" } },
+          alignment: { horizontal: "center", vertical: "center" },
+          border: thinBorder
+        };
+
+        const dataLeftStyle = {
+          font: { name: "Calibri", sz: 11, bold: false, color: { rgb: "000000" } },
+          alignment: { horizontal: "left", vertical: "center" },
+          border: thinBorder
+        };
+
+        const dataPctStyle = {
+          font: { name: "Calibri", sz: 11, bold: false, color: { rgb: "000000" } },
+          alignment: { horizontal: "center", vertical: "center" },
+          border: thinBorder,
+          numFmt: "0.00%"
+        };
+
+        const totalCenterStyle = {
+          font: { name: "Calibri", sz: 11, bold: true, color: { rgb: "000000" } },
+          alignment: { horizontal: "center", vertical: "center" },
+          fill: { fgColor: { rgb: "F2F2F2" } },
+          border: thinBorder
+        };
+
+        const totalPctStyle = {
+          font: { name: "Calibri", sz: 11, bold: true, color: { rgb: "000000" } },
+          alignment: { horizontal: "center", vertical: "center" },
+          fill: { fgColor: { rgb: "F2F2F2" } },
+          border: thinBorder,
+          numFmt: "0.00%"
+        };
+
+        const ws = {};
+        const totalRowsCount = offices.length + 3; // Row 1 Title, Row 2 Headers, Rows 3..N+2 Data, Row N+3 Total
+        ws["!ref"] = `A1:H${totalRowsCount}`;
+
+        // Row 1: Merged Title Banner (A1:H1)
+        const titleCols = ["A1", "B1", "C1", "D1", "E1", "F1", "G1", "H1"];
+        titleCols.forEach((ref, i) => {
+          ws[ref] = { v: i === 0 ? getReportTitleString() : "", t: "s", s: titleStyle };
+        });
+
+        // Row 2: Column Headers (A2:H2)
+        const headers = [
+          "SL",
+          "DIVISION",
+          "OFFICE NAME",
+          "PINCODE",
+          "TOTAL ARTICLES RECEIVED WITH THE PINCODE",
+          "ARTICLES CORRECTLY ADDRESSED TO THE OFFICE",
+          "ARTICLES WRONGLY ADDRESSED WITH THE PINCODE (REDIRECTED)",
+          "% OF WRONG PINCODE"
+        ];
+        const colLetters = ["A", "B", "C", "D", "E", "F", "G", "H"];
+        headers.forEach((hText, cIdx) => {
+          ws[`${colLetters[cIdx]}2`] = { v: hText, t: "s", s: headerStyle };
+        });
+
+        // Rows 3..N+2: Office Data Rows
+        offices.forEach((off, idx) => {
+          const r = state.records[idx];
+          const tot = parseInt(r.total, 10) || 0;
+          const cor = parseInt(r.correct, 10) || 0;
+          const wrg = parseInt(r.wrong, 10) || 0;
+          const rowNum = idx + 3;
+
+          ws[`A${rowNum}`] = { v: off.sl, t: "n", s: dataCenterStyle };
+          ws[`B${rowNum}`] = { v: off.division, t: "s", s: dataLeftStyle };
+          ws[`C${rowNum}`] = { v: off.name, t: "s", s: dataLeftStyle };
+          ws[`D${rowNum}`] = { v: Number(off.pincode), t: "n", s: dataCenterStyle };
+          ws[`E${rowNum}`] = { v: tot, t: "n", s: dataCenterStyle };
+          ws[`F${rowNum}`] = { v: cor, t: "n", s: dataCenterStyle };
+          ws[`G${rowNum}`] = { v: wrg, t: "n", s: dataCenterStyle };
+          ws[`H${rowNum}`] = {
+            t: "n",
+            f: `IF(E${rowNum}>0,G${rowNum}/E${rowNum},0)`,
+            v: tot > 0 ? wrg / tot : 0,
+            s: dataPctStyle
+          };
+        });
+
+        // Bottom TOTAL Row
+        const lastDataRow = offices.length + 2;
+        const totRow = offices.length + 3;
+        let sumRec = 0, sumCor = 0, sumWrg = 0;
+        offices.forEach((_, idx) => {
+          const r = state.records[idx];
+          sumRec += parseInt(r.total, 10) || 0;
+          sumCor += parseInt(r.correct, 10) || 0;
+          sumWrg += parseInt(r.wrong, 10) || 0;
+        });
+
+        ws[`A${totRow}`] = { v: "", t: "s", s: totalCenterStyle };
+        ws[`B${totRow}`] = { v: "", t: "s", s: totalCenterStyle };
+        ws[`C${totRow}`] = { v: "TOTAL", t: "s", s: totalCenterStyle };
+        ws[`D${totRow}`] = { v: "", t: "s", s: totalCenterStyle };
+        ws[`E${totRow}`] = { t: "n", f: `SUM(E3:E${lastDataRow})`, v: sumRec, s: totalCenterStyle };
+        ws[`F${totRow}`] = { t: "n", f: `SUM(F3:F${lastDataRow})`, v: sumCor, s: totalCenterStyle };
+        ws[`G${totRow}`] = { t: "n", f: `SUM(G3:G${lastDataRow})`, v: sumWrg, s: totalCenterStyle };
+        ws[`H${totRow}`] = {
+          t: "n",
+          f: `IF(E${totRow}>0,G${totRow}/E${totRow},0)`,
+          v: sumRec > 0 ? sumWrg / sumRec : 0,
+          s: totalPctStyle
+        };
+
+        ws["!merges"] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 7 } }];
+        ws["!cols"] = [
+          { wch: 5 },
+          { wch: 24 },
+          { wch: 28 },
+          { wch: 11 },
+          { wch: 18 },
+          { wch: 18 },
+          { wch: 20 },
+          { wch: 14 }
+        ];
+
+        ws["!rows"] = [{ hpt: 26 }, { hpt: 44 }];
+        for (let i = 0; i < offices.length; i++) {
+          ws["!rows"].push({ hpt: 20 });
+        }
+        ws["!rows"].push({ hpt: 22 });
+
+        ws["!freeze"] = { xSplit: 0, ySplit: 2 };
+
+        const wb = window.XLSX.utils.book_new();
+        const sheetName = state.unit === "ICH" ? "ICH_2B_SPEED" : "PH_2B_PARCEL";
+        window.XLSX.utils.book_append_sheet(wb, ws, sheetName);
+        window.XLSX.writeFile(wb, `${getFileBaseName("REDIRECTION_REPORT")}.xlsx`);
+        showToast("Excel Summary (.xlsx) downloaded with exact formatting.", "success");
+      } catch (err) {
+        console.error("Excel export error:", err);
+        showToast("Failed to generate Excel file.", "error");
+      }
+    }
+
+    // 8B. PDF SUMMARY EXPORT (.pdf)
+    function downloadPdfSummary() {
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        showToast("PDF library is still loading. Please try again.", "error");
+        return;
+      }
+
+      try {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+        const offices = MASTER_OFFICES[state.category];
+
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(13.5);
+        doc.setTextColor(20, 36, 66);
+        doc.text(getReportTitleString(), 148.5, 11, { align: "center" });
+
+        let sumRec = 0, sumCor = 0, sumWrg = 0;
+        const bodyRows = offices.map((off, idx) => {
+          const r = state.records[idx];
+          const tot = parseInt(r.total, 10) || 0;
+          const cor = parseInt(r.correct, 10) || 0;
+          const wrg = parseInt(r.wrong, 10) || 0;
+          sumRec += tot;
+          sumCor += cor;
+          sumWrg += wrg;
+          const pct = tot > 0 ? ((wrg / tot) * 100).toFixed(2) + "%" : "0.00%";
+          return [off.sl, off.division, off.name, off.pincode, tot, cor, wrg, pct];
+        });
+
+        const totalPct = sumRec > 0 ? ((sumWrg / sumRec) * 100).toFixed(2) + "%" : "0.00%";
+        bodyRows.push(["", "", "TOTAL", "", sumRec, sumCor, sumWrg, totalPct]);
+
+        doc.autoTable({
+          startY: 14.5,
+          margin: { top: 14.5, bottom: 7, left: 10, right: 10 },
+          pageBreak: "avoid",
+          rowPageBreak: "avoid",
+          head: [[
+            "SL",
+            "DIVISION",
+            "OFFICE NAME",
+            "PINCODE",
+            "TOTAL RECEIVED",
+            "CORRECTLY ADDRESSED",
+            "WRONGLY ADDRESSED",
+            "% WRONG PINCODE"
+          ]],
+          body: bodyRows,
+          theme: "grid",
+          styles: { fontSize: 9.5, cellPadding: 1.15, minCellHeight: 6.2, textColor: [30, 41, 59], valign: "middle" },
+          headStyles: { fillColor: [31, 56, 100], textColor: 255, fontStyle: "bold", halign: "center", fontSize: 9, cellPadding: 1.6 },
+          columnStyles: {
+            0: { halign: "center", cellWidth: 12 },
+            1: { cellWidth: 48 },
+            2: { cellWidth: 58 },
+            3: { halign: "center", cellWidth: 23 },
+            4: { halign: "center", cellWidth: 33 },
+            5: { halign: "center", cellWidth: 37 },
+            6: { halign: "center", cellWidth: 37 },
+            7: { halign: "center", cellWidth: 29 }
+          },
+          didParseCell: function (data) {
+            if (data.row.index === bodyRows.length - 1) {
+              data.cell.styles.fontStyle = "bold";
+              data.cell.styles.fillColor = [232, 238, 248];
+            }
+          }
+        });
+
+        doc.save(`${getFileBaseName("REDIRECTION_REPORT")}.pdf`);
+        showToast("Single-page PDF Summary (.pdf) downloaded.", "success");
+      } catch (err) {
+        console.error("PDF summary export error:", err);
+        showToast("Failed to generate PDF Summary.", "error");
+      }
+    }
+
+    // 8C. WORD REGISTER EXPORT (.docx — ONLY OFFICES WITH ENTRIES, NO EMPTY ROWS)
+    async function downloadWordRegister() {
+      if (typeof window.docx === "undefined") {
+        showToast("Word generator library is still loading. Please try again.", "error");
+        return;
+      }
+
+      try {
+        const officesWithEntries = MASTER_OFFICES[state.category]
+          .map((off, idx) => ({ off, logged: state.records[idx].articles || [] }))
+          .filter(entry => entry.logged.length > 0);
+
+        if (officesWithEntries.length === 0) {
+          showToast("No redirected articles logged yet to export.", "warn");
+          return;
+        }
+
+        const {
+          Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell,
+          WidthType, AlignmentType, BorderStyle, VerticalAlign, PageBreak
+        } = window.docx;
+
+        const cellBorders = {
+          top: { style: BorderStyle.SINGLE, size: 6, color: "334155" },
+          bottom: { style: BorderStyle.SINGLE, size: 6, color: "334155" },
+          left: { style: BorderStyle.SINGLE, size: 6, color: "334155" },
+          right: { style: BorderStyle.SINGLE, size: 6, color: "334155" }
+        };
+
+        const children = [];
+
+        officesWithEntries.forEach(({ off, logged }, idx) => {
+          if (idx > 0) {
+            children.push(new Paragraph({ children: [new PageBreak()] }));
+          }
+
+          children.push(
+            new Paragraph({
+              alignment: AlignmentType.CENTER,
+              spacing: { after: 40 },
+              children: [
+                new TextRun({ text: off.name.toUpperCase(), bold: true, size: 26, font: "Calibri" })
+              ]
+            }),
+            new Paragraph({
+              alignment: AlignmentType.CENTER,
+              spacing: { after: 140 },
+              children: [
+                new TextRun({ text: off.pincode, bold: true, size: 24, font: "Calibri" })
+              ]
+            })
+          );
+          const colWidths = [700, 1950, 2950, 1850, 3350];
+          const headers = ["SL NO", "ARTICLE NO", "CORRECT DELIVERY OFFICE", "CORRECT PINCODE", "ADDRESS"];
+
+          const tableRows = [
+            new TableRow({
+              tableHeader: true,
+              height: { value: 380, rule: "atLeast" },
+              children: headers.map((hText, cIdx) =>
+                new TableCell({
+                  width: { size: colWidths[cIdx], type: WidthType.DXA },
+                  borders: cellBorders,
+                  shading: { fill: "E2E8F0" },
+                  verticalAlign: VerticalAlign.CENTER,
+                  children: [
+                    new Paragraph({
+                      alignment: AlignmentType.CENTER,
+                      children: [new TextRun({ text: hText, bold: true, size: 17, font: "Calibri" })]
+                    })
+                  ]
+                })
+              )
+            })
+          ];
+
+          logged.forEach((item, r) => {
+            const rowVals = [
+              String(r + 1),
+              item.articleNo,
+              item.correctOffice,
+              item.correctPincode,
+              item.address
+            ];
+
+            tableRows.push(
+              new TableRow({
+                height: { value: 360, rule: "atLeast" },
+                children: rowVals.map((val, cIdx) =>
+                  new TableCell({
+                    width: { size: colWidths[cIdx], type: WidthType.DXA },
+                    borders: cellBorders,
+                    verticalAlign: VerticalAlign.CENTER,
+                    children: [
+                      new Paragraph({
+                        alignment: cIdx === 0 || cIdx === 3 ? AlignmentType.CENTER : AlignmentType.LEFT,
+                        children: [new TextRun({ text: val, size: 18, font: "Calibri" })]
+                      })
+                    ]
+                  })
+                )
+              })
+            );
+          });
+
+          children.push(
+            new Table({
+              width: { size: 10800, type: WidthType.DXA },
+              columnWidths: colWidths,
+              rows: tableRows
+            })
+          );
+        });
+
+        const doc = new Document({
+          sections: [
+            {
+              properties: {
+                page: {
+                  margin: { top: 550, bottom: 550, left: 550, right: 550 }
+                }
+              },
+              children
+            }
+          ]
+        });
+
+        const blob = await Packer.toBlob(doc);
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `${getFileBaseName("REDIRECTED_ARTICLES")}.docx`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast(`Word Register (${officesWithEntries.length} page${officesWithEntries.length === 1 ? "" : "s"} .docx) downloaded.`, "success");
+      } catch (err) {
+        console.error("Word export error:", err);
+        showToast("Failed to generate Word Register.", "error");
+      }
+    }
+
+    // 8D. PDF REGISTER EXPORT (.pdf — ONLY OFFICES WITH ENTRIES, NO EMPTY ROWS)
+    function downloadPdfRegister() {
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        showToast("PDF library is still loading. Please try again.", "error");
+        return;
+      }
+
+      try {
+        const officesWithEntries = MASTER_OFFICES[state.category]
+          .map((off, idx) => ({ off, logged: state.records[idx].articles || [] }))
+          .filter(entry => entry.logged.length > 0);
+
+        if (officesWithEntries.length === 0) {
+          showToast("No redirected articles logged yet to export.", "warn");
+          return;
+        }
+
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+
+        officesWithEntries.forEach(({ off, logged }, idx) => {
+          if (idx > 0) doc.addPage();
+
+          doc.setFont("helvetica", "bold");
+          doc.setFontSize(14);
+          doc.setTextColor(15, 23, 42);
+          doc.text(off.name.toUpperCase(), 105, 13, { align: "center" });
+          doc.setFontSize(12.5);
+          doc.text(off.pincode, 105, 19.5, { align: "center" });
+
+          const rows = logged.map((item, r) => [
+            r + 1,
+            item.articleNo,
+            item.correctOffice,
+            item.correctPincode,
+            item.address
+          ]);
+
+          doc.autoTable({
+            startY: 23.5,
+            margin: { left: 8, right: 8 },
+            head: [["SL NO", "ARTICLE NO", "CORRECT DELIVERY OFFICE", "CORRECT PINCODE", "ADDRESS"]],
+            body: rows,
+            theme: "grid",
+            styles: { fontSize: 9.5, cellPadding: 2, minCellHeight: 9.2, textColor: [30, 41, 59], valign: "middle" },
+            headStyles: { fillColor: [31, 56, 100], textColor: 255, fontStyle: "bold", halign: "center", fontSize: 8.5 },
+            columnStyles: {
+              0: { halign: "center", cellWidth: 14 },
+              1: { cellWidth: 36 },
+              2: { cellWidth: 56 },
+              3: { halign: "center", cellWidth: 32 },
+              4: { cellWidth: 56 }
+            }
+          });
+        });
+
+        doc.save(`${getFileBaseName("REDIRECTED_ARTICLES")}.pdf`);
+        showToast(`PDF Register (${officesWithEntries.length} page${officesWithEntries.length === 1 ? "" : "s"} .pdf) downloaded.`, "success");
+      } catch (err) {
+        console.error("PDF register export error:", err);
+        showToast("Failed to generate PDF Register.", "error");
+      }
+    }
+
+    // =========================================================================
+    // 9. INITIALIZATION & EVENT LISTENERS
+    // =========================================================================
+    function initPortal() {
+      try {
+        const dateInput = document.getElementById("reportDate");
+        const unitSelect = document.getElementById("unitSelect");
+        const categorySelect = document.getElementById("categorySelect");
+        const resetBtn = document.getElementById("resetDayBtn");
+        const articleInput = document.getElementById("inputArticleNo");
+        const bagIdInput = document.getElementById("inputBagRemarks");
+
+        setupBagOfficeAutocomplete();
+        setupSourceOfficeAutocomplete();
+        setupOfficeAutocomplete();
+
+        if (bagIdInput) {
+          const enforceBagIdFormat = () => {
+            const start = bagIdInput.selectionStart;
+            // Convert lowercase to uppercase and enforce AAA9999999999 (3 letters + 10 digits)
+            const raw = bagIdInput.value.toUpperCase().replace(/[^A-Z0-9]/g, "");
+            let formatted = "";
+            for (let i = 0; i < raw.length && formatted.length < 13; i++) {
+              const ch = raw[i];
+              const pos = formatted.length;
+              if (pos < 3) {
+                if (/[A-Z]/.test(ch)) formatted += ch;
+              } else {
+                if (/[0-9]/.test(ch)) formatted += ch;
+              }
+            }
+            bagIdInput.value = formatted;
+            if (typeof start === "number") {
+              const nextPos = Math.min(start, formatted.length);
+              bagIdInput.setSelectionRange(nextPos, nextPos);
+            }
+          };
+
+          bagIdInput.addEventListener("input", enforceBagIdFormat);
+          bagIdInput.addEventListener("change", enforceBagIdFormat);
+          bagIdInput.addEventListener("blur", enforceBagIdFormat);
+        }
+
+        if (articleInput) {
+          const enforceBarcodeFormat = () => {
+            const start = articleInput.selectionStart;
+            // Strip non-alphanumeric characters, convert lowercase to uppercase, and enforce AA999999999AA structure
+            const raw = articleInput.value.toUpperCase().replace(/[^A-Z0-9]/g, "");
+            let formatted = "";
+            for (let i = 0; i < raw.length && formatted.length < 13; i++) {
+              const ch = raw[i];
+              const pos = formatted.length;
+              if (pos < 2 || pos >= 11) {
+                if (/[A-Z]/.test(ch)) formatted += ch;
+              } else {
+                if (/[0-9]/.test(ch)) formatted += ch;
+              }
+            }
+            articleInput.value = formatted;
+            if (typeof start === "number") {
+              const nextPos = Math.min(start, formatted.length);
+              articleInput.setSelectionRange(nextPos, nextPos);
+            }
+          };
+
+          articleInput.addEventListener("input", enforceBarcodeFormat);
+          articleInput.addEventListener("change", enforceBarcodeFormat);
+          articleInput.addEventListener("blur", enforceBarcodeFormat);
+        }
+
+        if (dateInput) {
+          dateInput.value = state.dateISO;
+          dateInput.addEventListener("change", (e) => {
+            if (!e.target.value) return;
+            state.dateISO = e.target.value;
+            loadCurrentDataset();
+            renderAll();
+          });
+        }
+
+        if (unitSelect) {
+          unitSelect.value = state.unit;
+          unitSelect.addEventListener("change", (e) => {
+            state.unit = e.target.value;
+            loadCurrentDataset();
+            renderAll();
+          });
+        }
+
+        if (categorySelect) {
+          categorySelect.value = state.category;
+          categorySelect.addEventListener("change", (e) => {
+            state.category = e.target.value;
+            state.selectedOfficeIndex = 0;
+            loadCurrentDataset();
+            renderAll();
+          });
+        }
+
+        if (resetBtn) {
+          resetBtn.addEventListener("click", () => {
+            const label = `${state.unit === "ICH" ? "ICH TRICHY/2B" : "PH TRICHY/2B"} (${state.category}) on ${formatDisplayDate(state.dateISO)}`;
+            showConfirmDialog(
+              "Reset Current Day Data?",
+              `This will clear all entered counts, bag closures, and logged redirected articles for ${label}.`,
+              () => {
+                state.records = buildFreshDataset();
+                saveCurrentDataset();
+                renderAll();
+                showToast("Cleared data for the selected date and unit.", "info");
+              }
+            );
+          });
+        }
+
+        // JSON Backup & Restore Handlers
+        const exportJsonBtn = document.getElementById("exportJsonBtn");
+        if (exportJsonBtn) {
+          exportJsonBtn.addEventListener("click", () => {
+            try {
+              const payload = {
+                app: "ICH_PH_TRICHY_2B_AUDIT",
+                exportedAt: new Date().toISOString(),
+                dateISO: state.dateISO,
+                unit: state.unit,
+                category: state.category,
+                records: state.records,
+                customOffices: customOfficesCache
+              };
+              const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement("a");
+              a.href = url;
+              a.download = `${getFileBaseName("BACKUP")}.json`;
+              document.body.appendChild(a);
+              a.click();
+              document.body.removeChild(a);
+              URL.revokeObjectURL(url);
+              showToast("Full day JSON backup downloaded.", "success");
+            } catch (err) {
+              console.error("Backup export error:", err);
+              showToast("Failed to export JSON backup.", "error");
+            }
+          });
+        }
+
+        const importJsonInput = document.getElementById("importJsonInput");
+        if (importJsonInput) {
+          importJsonInput.addEventListener("change", (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+              try {
+                const parsed = JSON.parse(ev.target.result);
+                if (!parsed || !parsed.records) {
+                  showToast("Invalid backup file format.", "error");
+                  return;
+                }
+                if (parsed.dateISO) {
+                  state.dateISO = parsed.dateISO;
+                  if (dateInput) dateInput.value = state.dateISO;
+                }
+                if (parsed.unit && (parsed.unit === "ICH" || parsed.unit === "PH")) {
+                  state.unit = parsed.unit;
+                  if (unitSelect) unitSelect.value = state.unit;
+                }
+                if (parsed.category && (parsed.category === "SO" || parsed.category === "HO")) {
+                  state.category = parsed.category;
+                  if (categorySelect) categorySelect.value = state.category;
+                }
+                if (Array.isArray(parsed.customOffices)) {
+                  customOfficesCache = parsed.customOffices;
+                  if (window.cloudSync?.saveCustomOffices) {
+                    window.cloudSync.saveCustomOffices(customOfficesCache);
+                  }
+                }
+                applyParsedRecords(parsed.records);
+                saveCurrentDataset();
+                renderAll();
+                showToast(`Restored backup for ${formatDisplayDate(state.dateISO)} (${state.unit} ${state.category}).`, "success");
+              } catch (err) {
+                console.error("Backup restore error:", err);
+                showToast("Could not parse the selected JSON backup file.", "error");
+              } finally {
+                importJsonInput.value = "";
+              }
+            };
+            reader.readAsText(file);
+          });
+        }
+
+        // PWA Install Prompt Support
+        let deferredInstallPrompt = null;
+        const installAppBtn = document.getElementById("installAppBtn");
+        window.addEventListener("beforeinstallprompt", (e) => {
+          e.preventDefault();
+          deferredInstallPrompt = e;
+          if (installAppBtn) installAppBtn.classList.remove("hidden");
+        });
+        if (installAppBtn) {
+          installAppBtn.addEventListener("click", async () => {
+            if (!deferredInstallPrompt) return;
+            deferredInstallPrompt.prompt();
+            const choice = await deferredInstallPrompt.userChoice;
+            if (choice.outcome === "accepted") {
+              installAppBtn.classList.add("hidden");
+            }
+            deferredInstallPrompt = null;
+          });
+        }
+
+        // Dynamic Web App Manifest for Standalone Desktop / Mobile App Installation
+        try {
+          const manifestObj = {
+            name: "ICH / PH Trichy 2B — Redirection & PIN Code Audit Portal",
+            short_name: "Trichy 2B Audit",
+            start_url: ".",
+            display: "standalone",
+            background_color: "#F1F5F9",
+            theme_color: "#1F3864",
+            icons: [
+              {
+                src: "https://placehold.co/192x192/1F3864/FFFFFF?text=2B",
+                sizes: "192x192",
+                type: "image/png"
+              },
+              {
+                src: "https://placehold.co/512x512/1F3864/FFFFFF?text=2B",
+                sizes: "512x512",
+                type: "image/png"
+              }
+            ]
+          };
+          const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: "application/manifest+json" });
+          const manifestLink = document.createElement("link");
+          manifestLink.rel = "manifest";
+          manifestLink.href = URL.createObjectURL(manifestBlob);
+          document.head.appendChild(manifestLink);
+        } catch (manifestErr) {
+          console.debug("Manifest registration skipped:", manifestErr);
+        }
+
+        loadCurrentDataset();
+        renderAll();
+      } catch (err) {
+        console.error("Portal initialization error:", err);
+      }
+    }
+
+    if (document.readyState === "loading") {
+      window.addEventListener("DOMContentLoaded", initPortal);
+    } else {
+      initPortal();
+    }
+  </script>
+
+  <!-- Cloud Persistence & Real-Time Multi-Device Sync Module -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    async function initCloudSync() {
+      try {
+        if (typeof __firebase_config === "undefined") {
+          updateSyncStatusUI("In-Memory Session", false);
+          return;
+        }
+
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const appId = typeof __app_id !== "undefined" ? __app_id : "default-app-id";
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        // Authenticate first before any Firestore operations
+        if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+
+        const user = auth.currentUser;
+        if (!user) {
+          updateSyncStatusUI("Session Mode", false);
+          return;
+        }
+
+        let currentUnsubscribe = null;
+        let isApplyingRemote = false;
+
+        // Subscribe to shared custom office directory
+        const customOfficesDocRef = doc(db, "artifacts", appId, "public", "data", "trichy_2b_directory", "custom_offices");
+        onSnapshot(
+          customOfficesDocRef,
+          (snap) => {
+            if (snap.exists() && Array.isArray(snap.data().items)) {
+              customOfficesCache = snap.data().items;
+            }
+          },
+          (err) => console.error("Custom directory sync error:", err)
+        );
+
+        window.cloudSync = {
+          subscribeDataset(datasetKey) {
+            if (!auth.currentUser) return;
+            if (currentUnsubscribe) {
+              currentUnsubscribe();
+              currentUnsubscribe = null;
+            }
+            updateSyncStatusUI("Syncing...", true);
+            const docRef = doc(db, "artifacts", appId, "public", "data", "trichy_2b_audits", datasetKey);
+            currentUnsubscribe = onSnapshot(
+              docRef,
+              (snap) => {
+                isApplyingRemote = true;
+                try {
+                  if (snap.exists() && snap.data().recordsJson) {
+                    const parsed = JSON.parse(snap.data().recordsJson);
+                    applyParsedRecords(parsed);
+                  } else {
+                    applyParsedRecords({});
+                  }
+                  renderAll();
+                  updateSyncStatusUI("Cloud Synced", true);
+                } catch (parseErr) {
+                  console.error("Snapshot parse error:", parseErr);
+                } finally {
+                  isApplyingRemote = false;
+                }
+              },
+              (err) => {
+                console.error("Dataset subscription error:", err);
+                updateSyncStatusUI("Sync Error", false);
+              }
+            );
+          },
+          async saveDataset(datasetKey, recordsObj) {
+            if (!auth.currentUser || isApplyingRemote) return;
+            try {
+              updateSyncStatusUI("Saving...", true);
+              const docRef = doc(db, "artifacts", appId, "public", "data", "trichy_2b_audits", datasetKey);
+              await setDoc(docRef, {
+                recordsJson: JSON.stringify(recordsObj),
+                updatedAt: new Date().toISOString(),
+                updatedBy: auth.currentUser.uid
+              });
+              updateSyncStatusUI("Cloud Synced", true);
+            } catch (err) {
+              console.error("Cloud save error:", err);
+              updateSyncStatusUI("Save Failed", false);
+            }
+          },
+          async saveCustomOffices(itemsList) {
+            if (!auth.currentUser) return;
+            try {
+              await setDoc(customOfficesDocRef, {
+                items: itemsList,
+                updatedAt: new Date().toISOString()
+              });
+            } catch (err) {
+              console.error("Custom offices save error:", err);
+            }
+          }
+        };
+
+        // Start live sync for the initially selected date/unit/category
+        window.cloudSync.subscribeDataset(getStorageKey());
+      } catch (err) {
+        console.error("Cloud initialization failed:", err);
+        updateSyncStatusUI("Session Mode", false);
+      }
+    }
+
+    initCloudSync();
+  </script>
+</body>
+</html>
