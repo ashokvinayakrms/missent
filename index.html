@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>ICH / PH Trichy 2B — Redirection & PIN Code Audit Portal</title>
 
   <!-- Google Fonts: Inter -->
@@ -67,12 +67,47 @@
     input[type="number"] {
       -moz-appearance: textfield;
     }
+
+    /* ---------- Phone layout: tables become cards (screens under 640px) ---------- */
+    @media (max-width: 639px) {
+      /* stop iOS Safari zooming in when a field is tapped */
+      input:not([type="checkbox"]):not([type="file"]), select, textarea { font-size: 16px !important; }
+
+      table.mobile-cards { min-width: 0 !important; }
+      table.mobile-cards thead { display: none; }
+      table.mobile-cards,
+      table.mobile-cards tbody,
+      table.mobile-cards tfoot,
+      table.mobile-cards tr,
+      table.mobile-cards td { display: block; width: 100%; }
+      table.mobile-cards tbody tr { padding: 0.65rem 0.85rem; }
+      table.mobile-cards tfoot tr { padding: 0.65rem 0.85rem; }
+      table.mobile-cards td { border: 0 !important; }
+      table.mobile-cards td[data-label] {
+        display: flex; justify-content: space-between; align-items: center;
+        gap: 0.75rem; padding: 0.2rem 0 !important; text-align: right !important; width: auto;
+      }
+      table.mobile-cards td[data-label]::before {
+        content: attr(data-label); flex: none; text-align: left;
+        font-size: 11px; font-weight: 600; color: #64748b;
+        text-transform: uppercase; letter-spacing: 0.03em; font-family: Inter, sans-serif;
+      }
+      table.mobile-cards td:not([data-label]) { padding: 0.35rem 0 !important; }
+      table.mobile-cards td button, table.mobile-cards td label { min-height: 36px; padding-left: 0.85rem; padding-right: 0.85rem; }
+
+      /* Summary table: two stats per line */
+      table.mobile-cards-grid tbody tr,
+      table.mobile-cards-grid tfoot tr { display: grid; grid-template-columns: 1fr 1fr; column-gap: 1.25rem; }
+      table.mobile-cards-grid td.mc-full { grid-column: 1 / -1; }
+      table.mobile-cards td.mc-hide { display: none !important; }
+      table.mobile-cards td.mc-title { font-size: 15px; padding-bottom: 0.3rem !important; }
+    }
   </style>
 </head>
 <body class="bg-slate-100 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
 
   <!-- Toast Notification Banner (Replaces alert/confirm) -->
-  <div id="toastBanner" class="fixed bottom-4 right-4 z-50 hidden max-w-md rounded-xl shadow-lg px-4 py-3 text-sm font-medium text-white transition-all duration-200 flex items-center gap-3">
+  <div id="toastBanner" class="fixed bottom-4 left-4 right-4 sm:left-auto z-50 hidden max-w-md rounded-xl shadow-lg px-4 py-3 text-sm font-medium text-white transition-all duration-200 flex items-center gap-3">
     <span id="toastMessage"></span>
     <button onclick="hideToast()" class="ml-auto text-white/80 hover:text-white font-bold">&times;</button>
   </div>
@@ -90,7 +125,7 @@
   </div>
 
   <!-- Top Header & Control Bar -->
-  <header class="bg-navy-800 text-white shadow-md sticky top-0 z-30">
+  <header class="bg-navy-800 text-white shadow-md md:sticky md:top-0 z-30" style="padding-top: env(safe-area-inset-top);">
     <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3">
       <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
         <!-- Brand / Unit Title -->
@@ -114,13 +149,13 @@
           <!-- Row 1: Date, Unit, Category -->
           <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
             <!-- Report Date -->
-            <div class="flex flex-col">
+            <div class="flex flex-col col-span-2 sm:col-span-1">
               <label for="reportDate" class="text-[10px] uppercase tracking-wider text-navy-100/80 font-semibold mb-0.5">Report Date</label>
               <input type="date" id="reportDate" class="bg-navy-900 border border-navy-700 text-white text-xs sm:text-sm rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-400" />
             </div>
 
             <!-- Unit / Stream Selector -->
-            <div class="flex flex-col">
+            <div class="flex flex-col col-span-2 sm:col-span-1">
               <label for="unitSelect" class="text-[10px] uppercase tracking-wider text-navy-100/80 font-semibold mb-0.5">Unit / Stream</label>
               <select id="unitSelect" class="bg-navy-900 border border-navy-700 text-white text-xs sm:text-sm rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-400">
                 <option value="ICH">ICH TRICHY/2B (Speed Post)</option>
@@ -308,7 +343,7 @@
 
       <!-- Responsive Summary Table -->
       <div class="overflow-x-auto">
-        <table class="w-full text-left border-collapse min-w-[820px]">
+        <table class="mobile-cards mobile-cards-grid w-full text-left border-collapse min-w-[820px]">
           <thead>
             <tr class="bg-navy-800 text-white text-[11px] uppercase tracking-wider">
               <th class="py-2.5 px-2.5 text-center w-12 border-r border-navy-700">SL</th>
@@ -327,12 +362,12 @@
           </tbody>
           <tfoot>
             <tr class="bg-navy-100/80 font-bold text-navy-900 text-xs sm:text-sm border-t-2 border-navy-800">
-              <td colspan="4" class="py-3 px-3 text-center tracking-wide border-r border-slate-300">TOTAL</td>
-              <td id="footTotalReceived" class="py-3 px-2.5 text-center border-r border-slate-300">0</td>
-              <td id="footTotalCorrect" class="py-3 px-2.5 text-center text-emerald-800 border-r border-slate-300">0</td>
-              <td id="footTotalWrong" class="py-3 px-2.5 text-center text-postred-700 border-r border-slate-300">0</td>
-              <td id="footTotalPct" class="py-3 px-2.5 text-center border-r border-slate-300">0.00%</td>
-              <td id="footTotalLogged" class="py-3 px-3 text-center text-xs text-slate-700">0 Logged</td>
+              <td colspan="4" class="mc-full py-3 px-3 text-center tracking-wide border-r border-slate-300">TOTAL</td>
+              <td id="footTotalReceived" data-label="Received" class="py-3 px-2.5 text-center border-r border-slate-300">0</td>
+              <td id="footTotalCorrect" data-label="Correct" class="py-3 px-2.5 text-center text-emerald-800 border-r border-slate-300">0</td>
+              <td id="footTotalWrong" data-label="Redirected" class="py-3 px-2.5 text-center text-postred-700 border-r border-slate-300">0</td>
+              <td id="footTotalPct" data-label="% Wrong" class="py-3 px-2.5 text-center border-r border-slate-300">0.00%</td>
+              <td id="footTotalLogged" class="mc-full py-3 px-3 text-center text-xs text-slate-700">0 Logged</td>
             </tr>
           </tfoot>
         </table>
@@ -416,7 +451,7 @@
 
       <!-- Logged Bag Closures Table for Selected Office -->
       <div class="bg-white rounded-xl shadow-xs border border-slate-200 overflow-hidden">
-        <div class="bg-emerald-50/70 border-b border-slate-200 px-4 py-2.5 flex items-center justify-between">
+        <div class="bg-emerald-50/70 border-b border-slate-200 px-4 py-2.5 flex flex-col items-start gap-1 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h3 id="bagTableHeading" class="text-sm font-bold text-navy-900">CHINTHAMANIPATTI S.O — 621301</h3>
           </div>
@@ -424,7 +459,7 @@
         </div>
 
         <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse min-w-[560px]">
+          <table class="mobile-cards w-full text-left border-collapse min-w-[560px]">
             <thead>
               <tr class="bg-emerald-800 text-white text-[11px] uppercase tracking-wider">
                 <th class="py-2.5 px-3 text-center w-20 border-r border-emerald-700">BAG SL</th>
@@ -440,7 +475,7 @@
             <tfoot>
               <tr class="bg-emerald-50 font-bold text-emerald-950 text-xs sm:text-sm border-t-2 border-emerald-800">
                 <td colspan="2" class="py-2.5 px-3 text-center border-r border-slate-300">TOTAL CORRECTLY ADDRESSED</td>
-                <td id="bagTableTotalCell" class="py-2.5 px-3 text-center font-mono text-base border-r border-slate-300">0</td>
+                <td id="bagTableTotalCell" data-label="Articles" class="py-2.5 px-3 text-center font-mono text-base border-r border-slate-300">0</td>
                 <td colspan="2" class="py-2.5 px-3 text-xs font-normal text-slate-600">Auto-synced with Consolidated Summary & Total Received</td>
               </tr>
             </tfoot>
@@ -543,7 +578,7 @@
 
       <!-- Logged Articles Table for Selected Office -->
       <div class="bg-white rounded-xl shadow-xs border border-slate-200 overflow-hidden">
-        <div class="bg-navy-50 border-b border-slate-200 px-4 py-2.5 flex items-center justify-between">
+        <div class="bg-navy-50 border-b border-slate-200 px-4 py-2.5 flex flex-col items-start gap-1 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h3 id="registerTableHeading" class="text-sm font-bold text-navy-900">CHINTHAMANIPATTI S.O — 621301</h3>
           </div>
@@ -552,7 +587,7 @@
 
         <!-- Search / Filter -->
         <div class="px-4 py-2.5 border-b border-slate-200 flex flex-wrap items-center gap-x-3 gap-y-2 bg-white">
-          <input type="search" id="registerSearchInput" autocomplete="off" placeholder="Search article no, office, PIN or address..."
+          <input type="search" id="registerSearchInput" autocomplete="off" placeholder="Search this register..."
             class="flex-1 min-w-[200px] bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-navy-800" />
           <label class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 cursor-pointer select-none">
             <input type="checkbox" id="registerSearchAll" class="rounded border-slate-300" />
@@ -563,7 +598,7 @@
         </div>
 
         <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse min-w-[640px]">
+          <table class="mobile-cards w-full text-left border-collapse min-w-[640px]">
             <thead>
               <tr class="bg-navy-800 text-white text-[11px] uppercase tracking-wider">
                 <th class="py-2.5 px-3 text-center w-16 border-r border-navy-700">SL NO</th>
@@ -1337,15 +1372,15 @@
         const tr = document.createElement("tr");
         tr.className = idx % 2 === 0 ? "bg-white hover:bg-slate-50/90" : "bg-slate-50/60 hover:bg-slate-100/70";
         tr.innerHTML = `
-          <td class="py-2.5 px-2.5 text-center font-semibold text-slate-600 border-r border-slate-200">${off.sl}</td>
-          <td class="py-2.5 px-3 text-slate-700 border-r border-slate-200">${escapeHtml(off.division)}</td>
-          <td class="py-2.5 px-3 font-semibold text-slate-900 border-r border-slate-200">${escapeHtml(off.name)}</td>
-          <td class="py-2.5 px-2.5 text-center font-mono font-semibold text-navy-800 border-r border-slate-200">${off.pincode}</td>
-          <td class="py-2.5 px-2.5 text-center font-mono font-bold text-slate-900 border-r border-slate-200 select-none">${tot}</td>
-          <td class="py-2.5 px-2.5 text-center font-mono font-bold text-emerald-800 border-r border-slate-200 select-none">${cor}</td>
-          <td class="py-2.5 px-2.5 text-center font-mono font-bold text-postred-700 border-r border-slate-200 select-none">${wrg}</td>
-          <td id="rowPct_${idx}" class="py-2.5 px-2.5 text-center font-mono font-semibold text-slate-700 border-r border-slate-200 select-none">${pct}</td>
-          <td class="py-2 px-2 text-center">
+          <td class="mc-hide py-2.5 px-2.5 text-center font-semibold text-slate-600 border-r border-slate-200">${off.sl}</td>
+          <td class="mc-hide py-2.5 px-3 text-slate-700 border-r border-slate-200">${escapeHtml(off.division)}</td>
+          <td class="mc-full mc-title py-2.5 px-3 font-semibold text-slate-900 border-r border-slate-200">${escapeHtml(off.name)}<div class="sm:hidden text-[11px] font-normal text-slate-500">${off.sl}. ${escapeHtml(off.division)}</div></td>
+          <td data-label="PIN code" class="py-2.5 px-2.5 text-center font-mono font-semibold text-navy-800 border-r border-slate-200">${off.pincode}</td>
+          <td data-label="Received" class="py-2.5 px-2.5 text-center font-mono font-bold text-slate-900 border-r border-slate-200 select-none">${tot}</td>
+          <td data-label="Correct" class="py-2.5 px-2.5 text-center font-mono font-bold text-emerald-800 border-r border-slate-200 select-none">${cor}</td>
+          <td data-label="Redirected" class="py-2.5 px-2.5 text-center font-mono font-bold text-postred-700 border-r border-slate-200 select-none">${wrg}</td>
+          <td id="rowPct_${idx}" data-label="% Wrong" class="py-2.5 px-2.5 text-center font-mono font-semibold text-slate-700 border-r border-slate-200 select-none">${pct}</td>
+          <td class="mc-full py-2 px-2 text-center">
             <div class="inline-flex items-center justify-center gap-1">
               <button type="button" onclick="openOfficeRegister(${idx})" title="Log Redirected Articles"
                 class="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold ${loggedCount > 0 ? 'bg-navy-800 text-white hover:bg-navy-900' : 'bg-slate-100 text-slate-700 hover:bg-navy-100 hover:text-navy-900'} transition">
@@ -1633,14 +1668,14 @@
         }
         tbody.innerHTML = hits.map((h, n) => `
           <tr class="${n % 2 === 0 ? 'bg-white' : 'bg-slate-50/70'} hover:bg-navy-50/40">
-            <td class="py-2 px-3 text-center font-semibold text-slate-600 border-r border-slate-200">${n + 1}</td>
-            <td class="py-2 px-3 border-r border-slate-200">
+            <td data-label="Match" class="py-2 px-3 text-center font-semibold text-slate-600 border-r border-slate-200">${n + 1}</td>
+            <td data-label="Article no" class="py-2 px-3 border-r border-slate-200">
               <div class="font-mono font-bold text-slate-900">${escapeHtml(h.item.articleNo)}</div>
               <div class="text-[11px] text-slate-500 font-medium">Source: ${escapeHtml(h.o.name)}</div>
             </td>
-            <td class="py-2 px-3 font-semibold text-navy-900 border-r border-slate-200">${escapeHtml(h.item.correctOffice)}</td>
-            <td class="py-2 px-3 text-center font-mono font-semibold text-navy-800 border-r border-slate-200">${escapeHtml(h.item.correctPincode)}</td>
-            <td class="py-2 px-3 text-slate-700 border-r border-slate-200">${escapeHtml(h.item.address)}</td>
+            <td data-label="Delivery office" class="py-2 px-3 font-semibold text-navy-900 border-r border-slate-200">${escapeHtml(h.item.correctOffice)}</td>
+            <td data-label="PIN code" class="py-2 px-3 text-center font-mono font-semibold text-navy-800 border-r border-slate-200">${escapeHtml(h.item.correctPincode)}</td>
+            <td data-label="Address" class="py-2 px-3 text-slate-700 border-r border-slate-200">${escapeHtml(h.item.address)}</td>
             <td class="py-2 px-3 text-center">
               <button type="button" onclick="jumpToRegisterOffice(${h.oIdx})" class="px-2 py-1 rounded text-xs font-semibold bg-navy-50 text-navy-800 hover:bg-navy-100 border border-navy-100 transition">Open office</button>
             </td>
@@ -1673,11 +1708,11 @@
 
       tbody.innerHTML = visible.map(({ item, aIdx }, n) => `
         <tr class="${n % 2 === 0 ? 'bg-white' : 'bg-slate-50/70'} hover:bg-navy-50/40">
-          <td class="py-2 px-3 text-center font-semibold text-slate-600 border-r border-slate-200">${aIdx + 1}</td>
-          <td class="py-2 px-3 font-mono font-bold text-slate-900 border-r border-slate-200">${escapeHtml(item.articleNo)}</td>
-          <td class="py-2 px-3 font-semibold text-navy-900 border-r border-slate-200">${escapeHtml(item.correctOffice)}</td>
-          <td class="py-2 px-3 text-center font-mono font-semibold text-navy-800 border-r border-slate-200">${escapeHtml(item.correctPincode)}</td>
-          <td class="py-2 px-3 text-slate-700 border-r border-slate-200">${escapeHtml(item.address)}</td>
+          <td data-label="SL no" class="py-2 px-3 text-center font-semibold text-slate-600 border-r border-slate-200">${aIdx + 1}</td>
+          <td data-label="Article no" class="py-2 px-3 font-mono font-bold text-slate-900 border-r border-slate-200">${escapeHtml(item.articleNo)}</td>
+          <td data-label="Delivery office" class="py-2 px-3 font-semibold text-navy-900 border-r border-slate-200">${escapeHtml(item.correctOffice)}</td>
+          <td data-label="PIN code" class="py-2 px-3 text-center font-mono font-semibold text-navy-800 border-r border-slate-200">${escapeHtml(item.correctPincode)}</td>
+          <td data-label="Address" class="py-2 px-3 text-slate-700 border-r border-slate-200">${escapeHtml(item.address)}</td>
           <td class="py-2 px-3 text-center">
             <div class="inline-flex items-center gap-1.5">
               <button type="button" onclick="editLoggedArticle(${aIdx})" class="px-2 py-1 rounded text-xs font-semibold bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200 transition">Edit</button>
@@ -2225,10 +2260,10 @@
 
       tbody.innerHTML = bags.map((b, bIdx) => `
         <tr class="${bIdx % 2 === 0 ? 'bg-white' : 'bg-slate-50/70'} hover:bg-emerald-50/40">
-          <td class="py-2 px-3 text-center font-semibold text-slate-600 border-r border-slate-200">${bIdx + 1}</td>
-          <td class="py-2 px-3 text-center font-mono text-slate-700 border-r border-slate-200">${escapeHtml(b.time || "-")}</td>
-          <td class="py-2 px-3 text-center font-mono font-bold text-emerald-800 border-r border-slate-200">${b.count}</td>
-          <td class="py-2 px-3 font-mono text-slate-700 border-r border-slate-200">${escapeHtml(b.bagId || "—")}</td>
+          <td data-label="Bag SL" class="py-2 px-3 text-center font-semibold text-slate-600 border-r border-slate-200">${bIdx + 1}</td>
+          <td data-label="Closing time" class="py-2 px-3 text-center font-mono text-slate-700 border-r border-slate-200">${escapeHtml(b.time || "-")}</td>
+          <td data-label="Articles" class="py-2 px-3 text-center font-mono font-bold text-emerald-800 border-r border-slate-200">${b.count}</td>
+          <td data-label="Bag ID" class="py-2 px-3 font-mono text-slate-700 border-r border-slate-200">${escapeHtml(b.bagId || "—")}</td>
           <td class="py-2 px-3 text-center">
             <div class="inline-flex items-center gap-1.5">
               <button type="button" onclick="editBagClosure(${bIdx})" class="px-2 py-1 rounded text-xs font-semibold bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200 transition">Edit</button>
