@@ -489,7 +489,7 @@
         <!-- Quick Entry Form -->
         <form id="articleEntryForm" onsubmit="handleAddArticle(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
           <div class="lg:col-span-3">
-            <label for="inputArticleNo" class="block text-xs font-semibold text-slate-700 mb-1">ARTICLE NO * <span class="text-[10px] font-normal text-slate-500">(2 Letters + 9 Digits + 2 Letters)</span></label>
+            <label for="inputArticleNo" class="block text-xs font-semibold text-slate-700 mb-1">ARTICLE NO *</label>
             <input type="text" id="inputArticleNo" required maxlength="13" pattern="[A-Za-z]{2}[0-9]{9}[A-Za-z]{2}"
               title="Must be 2 alphabets, 9 digits, and 2 alphabets (e.g. JR687046747IN)"
               placeholder="e.g. JR687046747IN"
@@ -498,7 +498,7 @@
 
           <div class="lg:col-span-3 relative" id="correctOfficeWrapper">
             <label for="inputCorrectOffice" class="block text-xs font-semibold text-slate-700 mb-1">
-              CORRECT DELIVERY OFFICE * <span id="activeDirBadge" class="ml-1 text-[10px] font-bold text-navy-800 bg-navy-100 px-1.5 py-0.5 rounded">Speed Directory (212)</span>
+              CORRECT DELIVERY OFFICE *
             </label>
             <input type="text" id="inputCorrectOffice" required autocomplete="off" placeholder="Type delivery office, village or PIN..."
               class="w-full uppercase bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-navy-800" />
@@ -1253,11 +1253,6 @@
           ? `Word Register (${activeOfficesWithEntries}p .docx)`
           : "Word Register (.docx)";
       }
-
-      const dirBadge = document.getElementById("activeDirBadge");
-      if (dirBadge) {
-        dirBadge.textContent = state.unit === "ICH" ? "Speed Directory (212)" : "Parcel Directory (212)";
-      }
     }
 
     function renderSummaryTable() {
@@ -1368,6 +1363,9 @@
     // =========================================================================
     // 5. REDIRECTED ARTICLES REGISTER (TAB 2)
     // =========================================================================
+    let sourceOfficeMatches = [];
+    let sourceOfficeActiveIdx = -1;
+
     function populateRegisterOfficeDropdown() {
       const offices = MASTER_OFFICES[state.category];
       const off = offices[state.selectedOfficeIndex] || offices[0];
@@ -1377,13 +1375,41 @@
       }
     }
 
+    function updateSourceOfficeHighlight() {
+      const listEl = document.getElementById("sourceOfficeAutocompleteList");
+      if (!listEl) return;
+      const buttons = listEl.querySelectorAll(".source-office-opt");
+      buttons.forEach((btn, i) => {
+        if (i === sourceOfficeActiveIdx) {
+          btn.classList.add("bg-navy-100", "ring-1", "ring-inset", "ring-navy-400");
+          btn.scrollIntoView({ block: "nearest" });
+        } else {
+          btn.classList.remove("bg-navy-100", "ring-1", "ring-inset", "ring-navy-400");
+        }
+      });
+    }
+
+    function selectSourceOfficeAndAdvance(officeIdx, moveFocus = true) {
+      const listEl = document.getElementById("sourceOfficeAutocompleteList");
+      state.selectedOfficeIndex = officeIdx;
+      sourceOfficeMatches = [];
+      sourceOfficeActiveIdx = -1;
+      if (listEl) listEl.classList.add("hidden");
+      populateRegisterOfficeDropdown();
+      renderRegisterView();
+      if (moveFocus) {
+        const nextInput = document.getElementById("inputArticleNo");
+        if (nextInput) nextInput.focus();
+      }
+    }
+
     function renderSourceOfficeAutocomplete(query = "") {
       const listEl = document.getElementById("sourceOfficeAutocompleteList");
       if (!listEl) return;
       const offices = MASTER_OFFICES[state.category];
       const q = (query || "").trim().toUpperCase();
 
-      const matches = offices
+      sourceOfficeMatches = offices
         .map((off, idx) => ({ off, idx }))
         .filter(({ off }) => {
           if (!q) return true;
@@ -1391,13 +1417,15 @@
           return hay.includes(q);
         });
 
-      if (matches.length === 0) {
+      sourceOfficeActiveIdx = sourceOfficeMatches.length === 1 ? 0 : -1;
+
+      if (sourceOfficeMatches.length === 0) {
         listEl.innerHTML = `<div class="px-3.5 py-2.5 text-xs text-slate-500">No matching office found in current group.</div>`;
         listEl.classList.remove("hidden");
         return;
       }
 
-      listEl.innerHTML = matches.map(({ off, idx }) => {
+      listEl.innerHTML = sourceOfficeMatches.map(({ off, idx }) => {
         const count = (state.records[idx]?.articles || []).length;
         const isSelected = idx === state.selectedOfficeIndex;
         return `
@@ -1411,14 +1439,12 @@
 
       listEl.querySelectorAll(".source-office-opt").forEach(btn => {
         btn.addEventListener("click", () => {
-          state.selectedOfficeIndex = parseInt(btn.dataset.idx, 10);
-          listEl.classList.add("hidden");
-          populateRegisterOfficeDropdown();
-          renderRegisterView();
+          selectSourceOfficeAndAdvance(parseInt(btn.dataset.idx, 10), true);
         });
       });
 
       listEl.classList.remove("hidden");
+      updateSourceOfficeHighlight();
     }
 
     function setupSourceOfficeSelector() {
@@ -1434,6 +1460,39 @@
         renderSourceOfficeAutocomplete("");
       });
       input.addEventListener("input", () => renderSourceOfficeAutocomplete(input.value));
+
+      input.addEventListener("keydown", e => {
+        if (e.key === "ArrowDown") {
+          e.preventDefault();
+          if (listEl.classList.contains("hidden")) {
+            renderSourceOfficeAutocomplete(input.value);
+          }
+          if (sourceOfficeMatches.length > 0) {
+            sourceOfficeActiveIdx = (sourceOfficeActiveIdx + 1) % sourceOfficeMatches.length;
+            updateSourceOfficeHighlight();
+          }
+        } else if (e.key === "ArrowUp") {
+          e.preventDefault();
+          if (listEl.classList.contains("hidden")) {
+            renderSourceOfficeAutocomplete(input.value);
+          }
+          if (sourceOfficeMatches.length > 0) {
+            sourceOfficeActiveIdx = (sourceOfficeActiveIdx - 1 + sourceOfficeMatches.length) % sourceOfficeMatches.length;
+            updateSourceOfficeHighlight();
+          }
+        } else if (e.key === "Enter") {
+          if (!listEl.classList.contains("hidden") && sourceOfficeMatches.length > 0) {
+            e.preventDefault();
+            const chosenIdx = sourceOfficeMatches.length === 1
+              ? 0
+              : (sourceOfficeActiveIdx >= 0 ? sourceOfficeActiveIdx : 0);
+            selectSourceOfficeAndAdvance(sourceOfficeMatches[chosenIdx].idx, true);
+          }
+        } else if (e.key === "Escape") {
+          listEl.classList.add("hidden");
+          populateRegisterOfficeDropdown();
+        }
+      });
 
       if (clearBtn) {
         clearBtn.addEventListener("click", () => {
@@ -1930,9 +1989,38 @@
     // =========================================================================
     // 7. CORRECT DELIVERY OFFICE AUTOCOMPLETE (UNIT-AWARE 212 DIRECTORY)
     // =========================================================================
+    let correctOfficeMatches = [];
+    let correctOfficeActiveIdx = -1;
+
     function hideOfficeAutocomplete() {
       const listEl = document.getElementById("officeAutocompleteList");
       if (listEl) listEl.classList.add("hidden");
+      correctOfficeMatches = [];
+      correctOfficeActiveIdx = -1;
+    }
+
+    function updateCorrectOfficeHighlight() {
+      const listEl = document.getElementById("officeAutocompleteList");
+      if (!listEl) return;
+      const buttons = listEl.querySelectorAll(".dir-opt-btn");
+      buttons.forEach((btn, i) => {
+        if (i === correctOfficeActiveIdx) {
+          btn.classList.add("bg-navy-100", "ring-1", "ring-inset", "ring-navy-400");
+          btn.scrollIntoView({ block: "nearest" });
+        } else {
+          btn.classList.remove("bg-navy-100", "ring-1", "ring-inset", "ring-navy-400");
+        }
+      });
+    }
+
+    function selectCorrectOfficeAndAdvance(item) {
+      const offInput = document.getElementById("inputCorrectOffice");
+      const pinInput = document.getElementById("inputCorrectPincode");
+      const addrInput = document.getElementById("inputAddress");
+      if (offInput) offInput.value = item.office;
+      if (pinInput) pinInput.value = item.pincode;
+      hideOfficeAutocomplete();
+      if (addrInput) addrInput.focus();
     }
 
     function setupOfficeAutocomplete() {
@@ -1949,18 +2037,20 @@
           return;
         }
         const dir = getMergedOfficeDirectory();
-        const matches = dir.filter(item =>
+        correctOfficeMatches = dir.filter(item =>
           item.office.includes(q) ||
           item.pincode.startsWith(q) ||
           (item.keywords && item.keywords.includes(q))
         ).slice(0, 25);
 
-        if (matches.length === 0) {
+        correctOfficeActiveIdx = correctOfficeMatches.length === 1 ? 0 : -1;
+
+        if (correctOfficeMatches.length === 0) {
           hideOfficeAutocomplete();
           return;
         }
 
-        listEl.innerHTML = matches.map(m => `
+        listEl.innerHTML = correctOfficeMatches.map(m => `
           <button type="button" data-office="${escapeHtml(m.office)}" data-pin="${escapeHtml(m.pincode)}"
             class="dir-opt-btn w-full text-left px-3.5 py-2 text-xs hover:bg-navy-50 flex items-center justify-between gap-2">
             <div>
@@ -1971,21 +2061,48 @@
           </button>
         `).join("");
 
-        listEl.querySelectorAll(".dir-opt-btn").forEach(btn => {
+        listEl.querySelectorAll(".dir-opt-btn").forEach((btn, i) => {
           btn.addEventListener("click", () => {
-            offInput.value = btn.dataset.office;
-            pinInput.value = btn.dataset.pin;
-            hideOfficeAutocomplete();
-            document.getElementById("inputAddress").focus();
+            selectCorrectOfficeAndAdvance(correctOfficeMatches[i] || {
+              office: btn.dataset.office,
+              pincode: btn.dataset.pin
+            });
           });
         });
 
         listEl.classList.remove("hidden");
+        updateCorrectOfficeHighlight();
       };
 
       offInput.addEventListener("input", () => renderMatches(offInput.value));
       offInput.addEventListener("focus", () => {
         if (offInput.value.trim()) renderMatches(offInput.value);
+      });
+
+      offInput.addEventListener("keydown", e => {
+        if (e.key === "ArrowDown") {
+          if (!listEl.classList.contains("hidden") && correctOfficeMatches.length > 0) {
+            e.preventDefault();
+            correctOfficeActiveIdx = (correctOfficeActiveIdx + 1) % correctOfficeMatches.length;
+            updateCorrectOfficeHighlight();
+          }
+        } else if (e.key === "ArrowUp") {
+          if (!listEl.classList.contains("hidden") && correctOfficeMatches.length > 0) {
+            e.preventDefault();
+            correctOfficeActiveIdx = (correctOfficeActiveIdx - 1 + correctOfficeMatches.length) % correctOfficeMatches.length;
+            updateCorrectOfficeHighlight();
+          }
+        } else if (e.key === "Enter") {
+          if (!listEl.classList.contains("hidden") && correctOfficeMatches.length > 0) {
+            e.preventDefault();
+            const chosenIdx = correctOfficeMatches.length === 1
+              ? 0
+              : (correctOfficeActiveIdx >= 0 ? correctOfficeActiveIdx : 0);
+            selectCorrectOfficeAndAdvance(correctOfficeMatches[chosenIdx]);
+          }
+        } else if (e.key === "Escape") {
+          hideOfficeAutocomplete();
+        }
       });
 
       pinInput.addEventListener("input", () => {
