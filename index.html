@@ -18,6 +18,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Trichy 2B Audit" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='96' fill='%231F3864'/%3E%3Crect x='36' y='36' width='440' height='440' rx='72' fill='%23C8102E'/%3E%3Ctext x='256' y='315' font-family='Arial, sans-serif' font-weight='bold' font-size='220' fill='%23FFFFFF' text-anchor='middle'%3E2B%3C/text%3E%3C/svg%3E" />
 
   <!-- SheetJS with Styling (xlsx-js-style) for Exact Excel Font, Size, Border & Alignment Export -->
   <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
@@ -136,10 +138,11 @@
 
           <!-- Status, Install, Backup/Restore & Reset -->
           <div class="col-span-2 sm:col-span-1 flex flex-wrap items-end justify-between sm:justify-start gap-2 sm:pt-4">
-            <span id="saveBadgeDesktop" class="hidden lg:inline-flex items-center gap-1.5 text-xs font-medium bg-navy-900/70 text-emerald-300 px-2.5 py-1.5 rounded-lg border border-navy-700">
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> <span id="syncTextDesktop">Connecting...</span>
-            </span>
-            <button id="installAppBtn" type="button" class="hidden px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white border border-blue-400/50 transition">
+            <button id="cloudSetupTriggerBtn" type="button" onclick="openCloudConfigModal()" title="Configure Cloud Sync for Multi-PC GitHub Pages" class="inline-flex items-center gap-1.5 text-xs font-medium bg-navy-900/70 hover:bg-navy-700 text-emerald-300 px-2.5 py-1.5 rounded-lg border border-navy-700 transition">
+              <span id="syncStatusDot" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+              <span id="syncTextDesktop">Connecting...</span>
+            </button>
+            <button id="installAppBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white border border-blue-400/50 transition">
               Install App
             </button>
             <button id="exportJsonBtn" type="button" title="Download full day JSON backup" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-navy-900 hover:bg-navy-700 text-slate-200 border border-navy-700 transition">
@@ -157,6 +160,58 @@
       </div>
     </div>
   </header>
+
+  <!-- Cloud Sync Configuration Modal (For GitHub Pages Multi-PC Live Sync) -->
+  <div id="cloudConfigModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full p-5 border border-slate-200">
+      <div class="flex items-center justify-between pb-3 mb-3 border-b border-slate-200">
+        <div>
+          <h3 class="text-base font-bold text-navy-900">Multi-PC Cloud Sync Configuration</h3>
+          <p class="text-xs text-slate-500">Connect your free Firebase project to sync live across office computers</p>
+        </div>
+        <button type="button" onclick="closeCloudConfigModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold leading-none">&times;</button>
+      </div>
+
+      <div class="space-y-3 text-xs text-slate-600">
+        <div class="bg-navy-50 border border-navy-100 rounded-xl p-3 space-y-1">
+          <div class="font-bold text-navy-900">Quick Setup (One-Time):</div>
+          <ol class="list-decimal list-inside space-y-0.5 text-[11px] text-slate-700">
+            <li>Go to <strong>console.firebase.google.com</strong> &rarr; Create a free project.</li>
+            <li>Enable <strong>Authentication &rarr; Anonymous</strong> and <strong>Firestore Database</strong> (Test mode).</li>
+            <li>In <strong>Project Settings &rarr; Your apps (&lt;/&gt; Web)</strong>, copy the <code>firebaseConfig</code> JSON object and paste it below.</li>
+          </ol>
+        </div>
+
+        <div>
+          <label for="cloudConfigTextarea" class="block text-xs font-bold text-slate-700 mb-1">
+            Paste Firebase Config JSON (or JS snippet)
+          </label>
+          <textarea id="cloudConfigTextarea" rows="6" placeholder='{
+  "apiKey": "AIzaSy...",
+  "authDomain": "your-project.firebaseapp.com",
+  "projectId": "your-project",
+  "storageBucket": "your-project.firebasestorage.app",
+  "messagingSenderId": "123456789",
+  "appId": "1:123456789:web:abcdef"
+}' class="w-full font-mono text-xs bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-navy-800"></textarea>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+          <button type="button" id="clearCloudConfigBtn" onclick="clearSavedCloudConfig()" class="px-3 py-2 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-postred-600 text-slate-700 hover:text-white transition">
+            Disconnect Cloud
+          </button>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="closeCloudConfigModal()" class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+              Cancel
+            </button>
+            <button type="button" onclick="saveAndConnectCloudConfig()" class="px-4 py-2 rounded-lg text-xs font-semibold bg-navy-800 hover:bg-navy-900 text-white shadow-xs transition">
+              Save &amp; Connect
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- Main Workspace -->
   <main class="max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 flex-1 flex flex-col gap-4">
@@ -913,144 +968,247 @@
     function updateSyncStatusUI(text, isOnline = true) {
       const mob = document.getElementById("syncTextMobile");
       const desk = document.getElementById("syncTextDesktop");
+      const dot = document.getElementById("syncStatusDot");
       if (mob) mob.textContent = text;
       if (desk) desk.textContent = text;
-    }
-
-    function flashSavedIndicator() {
-      const badges = [document.getElementById("saveBadgeMobile"), document.getElementById("saveBadgeDesktop")];
-      badges.forEach(el => {
-        if (!el) return;
-        el.classList.add("ring-2", "ring-emerald-400");
-        setTimeout(() => el.classList.remove("ring-2", "ring-emerald-400"), 400);
-      });
+      if (dot) {
+        dot.className = isOnline
+          ? "w-1.5 h-1.5 rounded-full bg-emerald-400"
+          : "w-1.5 h-1.5 rounded-full bg-amber-400";
+      }
     }
 
     // =========================================================================
-    // 3. UI NOTIFICATIONS & MODAL HELPERS (NO ALERT/CONFIRM)
+    // 2B. SELF-SERVICE CLOUD SYNC CONFIG MODAL (FOR GITHUB PAGES MULTI-PC)
+    // =========================================================================
+    window.__USER_FIREBASE_CONFIG__ = {
+      apiKey: "AIzaSyA3q_nIN35ajqF8DbvA74nJhQMfGqJN9jM",
+      authDomain: "personal-c5e31.firebaseapp.com",
+      projectId: "personal-c5e31",
+      storageBucket: "personal-c5e31.firebasestorage.app",
+      messagingSenderId: "15447480650",
+      appId: "1:15447480650:web:8622895041b1bf288089b3"
+    };
+
+    function getStoredFirebaseConfig() {
+      if (window.__USER_FIREBASE_CONFIG__ && window.__USER_FIREBASE_CONFIG__.apiKey) {
+        return window.__USER_FIREBASE_CONFIG__;
+      }
+      if (typeof __firebase_config !== "undefined" && __firebase_config) {
+        try {
+          return JSON.parse(__firebase_config);
+        } catch (e) {}
+      }
+      try {
+        const raw = window.name && window.name.startsWith("FB_CFG:")
+          ? window.name.slice(7)
+          : null;
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return null;
+    }
+
+    function openCloudConfigModal() {
+      const modal = document.getElementById("cloudConfigModal");
+      const textarea = document.getElementById("cloudConfigTextarea");
+      const cfg = getStoredFirebaseConfig();
+      if (textarea) {
+        textarea.value = cfg ? JSON.stringify(cfg, null, 2) : "";
+      }
+      if (modal) modal.classList.remove("hidden");
+    }
+
+    function closeCloudConfigModal() {
+      const modal = document.getElementById("cloudConfigModal");
+      if (modal) modal.classList.add("hidden");
+    }
+
+    function parseFirebaseConfigInput(rawText) {
+      const trimmed = (rawText || "").trim();
+      if (!trimmed) return null;
+      try {
+        return JSON.parse(trimmed);
+      } catch (e) {
+        const match = trimmed.match(/\{[\s\S]*\}/);
+        if (!match) return null;
+        const jsonLike = match[0]
+          .replace(/\/\*[\s\S]*?\*\//g, "")
+          .replace(/\/\/.*$/gm, "")
+          .replace(/([{,]\s*)([A-Za-z0-9_]+)\s*:/g, '$1"$2":')
+          .replace(/'/g, '"')
+          .replace(/,\s*}/g, '}');
+        try {
+          return JSON.parse(jsonLike);
+        } catch (err) {
+          return null;
+        }
+      }
+    }
+
+    function saveAndConnectCloudConfig() {
+      const textarea = document.getElementById("cloudConfigTextarea");
+      const parsed = parseFirebaseConfigInput(textarea ? textarea.value : "");
+      if (!parsed || !parsed.apiKey || !parsed.projectId) {
+        showToast("Invalid Firebase config. Please paste a valid firebaseConfig object with apiKey and projectId.", "error");
+        return;
+      }
+      window.__USER_FIREBASE_CONFIG__ = parsed;
+      try {
+        window.name = "FB_CFG:" + JSON.stringify(parsed);
+      } catch (e) {}
+      closeCloudConfigModal();
+      if (window.cloudSync && typeof window.cloudSync.reinitialize === "function") {
+        window.cloudSync.reinitialize(parsed);
+      }
+    }
+
+    function clearSavedCloudConfig() {
+      window.__USER_FIREBASE_CONFIG__ = null;
+      try {
+        if (window.name && window.name.startsWith("FB_CFG:")) window.name = "";
+      } catch (e) {}
+      closeCloudConfigModal();
+      updateSyncStatusUI("Session Mode", false);
+      showToast("Disconnected cloud config. Switched to local session mode.", "info");
+    }
+
+    // =========================================================================
+    // 3. UI UTILITIES (TOAST, MODAL, ESCAPING, TIME)
     // =========================================================================
     let toastTimer = null;
     function showToast(msg, type = "info") {
       const banner = document.getElementById("toastBanner");
       const msgEl = document.getElementById("toastMessage");
-      banner.className = "fixed bottom-4 right-4 z-50 max-w-md rounded-xl shadow-lg px-4 py-3 text-sm font-medium text-white transition-all duration-200 flex items-center gap-3";
-      if (type === "error") banner.classList.add("bg-postred-600");
-      else if (type === "warn") banner.classList.add("bg-amber-600");
-      else if (type === "success") banner.classList.add("bg-emerald-700");
+      if (!banner || !msgEl) return;
+      msgEl.textContent = msg;
+      banner.classList.remove("hidden", "bg-navy-800", "bg-emerald-700", "bg-postred-600", "bg-amber-600");
+      if (type === "success") banner.classList.add("bg-emerald-700");
+      else if (type === "error") banner.classList.add("bg-postred-600");
+      else if (type === "warning") banner.classList.add("bg-amber-600");
       else banner.classList.add("bg-navy-800");
 
-      msgEl.textContent = msg;
-      banner.classList.remove("hidden");
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(hideToast, 3800);
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(hideToast, 4000);
     }
 
     function hideToast() {
-      document.getElementById("toastBanner").classList.add("hidden");
+      const banner = document.getElementById("toastBanner");
+      if (banner) banner.classList.add("hidden");
     }
 
-    function showConfirmDialog(title, body, onConfirm) {
-      const modal = document.getElementById("confirmModal");
-      document.getElementById("confirmTitle").textContent = title;
-      document.getElementById("confirmBody").textContent = body;
-      modal.classList.remove("hidden");
+    function flashSavedIndicator() {
+      const desktopEl = document.getElementById("syncTextDesktop");
+      if (desktopEl && desktopEl.textContent === "Cloud Synced") {
+        desktopEl.textContent = "Saved & Synced";
+        setTimeout(() => {
+          if (desktopEl.textContent === "Saved & Synced") desktopEl.textContent = "Cloud Synced";
+        }, 1200);
+      }
+    }
 
+    function showConfirmModal(title, bodyText, onConfirm) {
+      const modal = document.getElementById("confirmModal");
+      const titleEl = document.getElementById("confirmTitle");
+      const bodyEl = document.getElementById("confirmBody");
       const okBtn = document.getElementById("confirmOkBtn");
       const cancelBtn = document.getElementById("confirmCancelBtn");
+      if (!modal) return;
+
+      titleEl.textContent = title;
+      bodyEl.textContent = bodyText;
+      modal.classList.remove("hidden");
 
       const cleanup = () => {
         modal.classList.add("hidden");
         okBtn.onclick = null;
         cancelBtn.onclick = null;
       };
-
       cancelBtn.onclick = cleanup;
       okBtn.onclick = () => {
         cleanup();
-        onConfirm();
+        if (typeof onConfirm === "function") onConfirm();
       };
     }
 
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function getCurrentTime24() {
+      const now = new Date();
+      return `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+    }
+
     // =========================================================================
-    // 4. RENDERING & INTERACTIVE CALCULATIONS
+    // 4. TAB SWITCHING & CONSOLIDATED SUMMARY RENDERING
     // =========================================================================
     function switchTab(tabName) {
       state.activeTab = tabName;
       const summaryView = document.getElementById("summaryView");
-      const bagsView = document.getElementById("bagsView");
       const registerView = document.getElementById("registerView");
+      const bagsView = document.getElementById("bagsView");
+
       const summaryBtn = document.getElementById("tabSummaryBtn");
-      const bagsBtn = document.getElementById("tabBagsBtn");
       const registerBtn = document.getElementById("tabRegisterBtn");
+      const bagsBtn = document.getElementById("tabBagsBtn");
 
-      if (!summaryView || !bagsView || !registerView) return;
+      const activeClasses = ["bg-navy-800", "text-white", "shadow-xs"];
+      const inactiveClasses = ["text-slate-600", "hover:text-slate-900"];
 
-      // Reset all views & buttons
-      summaryView.classList.add("hidden");
-      bagsView.classList.add("hidden");
-      bagsView.classList.remove("flex");
-      registerView.classList.add("hidden");
-      registerView.classList.remove("flex");
+      [summaryView, registerView, bagsView].forEach(v => {
+        if (v) {
+          v.classList.add("hidden");
+          v.classList.remove("flex");
+        }
+      });
 
-      [summaryBtn, bagsBtn, registerBtn].forEach(btn => {
-        if (!btn) return;
-        btn.classList.remove("bg-navy-800", "text-white", "shadow-xs");
-        btn.classList.add("text-slate-600", "hover:text-slate-900");
+      [summaryBtn, registerBtn, bagsBtn].forEach(b => {
+        if (b) {
+          b.classList.remove(...activeClasses);
+          b.classList.add(...inactiveClasses);
+        }
       });
 
       if (tabName === "summary") {
-        summaryView.classList.remove("hidden");
+        if (summaryView) summaryView.classList.remove("hidden");
         if (summaryBtn) {
-          summaryBtn.classList.add("bg-navy-800", "text-white", "shadow-xs");
-          summaryBtn.classList.remove("text-slate-600", "hover:text-slate-900");
+          summaryBtn.classList.add(...activeClasses);
+          summaryBtn.classList.remove(...inactiveClasses);
         }
-
         renderSummaryTable();
         updateTotalsAndKPIs();
-      } else if (tabName === "bags") {
-        bagsView.classList.remove("hidden");
-        bagsView.classList.add("flex");
-        if (bagsBtn) {
-          bagsBtn.classList.add("bg-navy-800", "text-white", "shadow-xs");
-          bagsBtn.classList.remove("text-slate-600", "hover:text-slate-900");
+      } else if (tabName === "register") {
+        if (registerView) {
+          registerView.classList.remove("hidden");
+          registerView.classList.add("flex");
         }
-
-        populateBagOfficeDropdown();
-        renderBagsView();
-        setDefaultBagTime();
-      } else {
-        registerView.classList.remove("hidden");
-        registerView.classList.add("flex");
         if (registerBtn) {
-          registerBtn.classList.add("bg-navy-800", "text-white", "shadow-xs");
-          registerBtn.classList.remove("text-slate-600", "hover:text-slate-900");
+          registerBtn.classList.add(...activeClasses);
+          registerBtn.classList.remove(...inactiveClasses);
         }
-
         populateRegisterOfficeDropdown();
         renderRegisterView();
+      } else if (tabName === "bags") {
+        if (bagsView) {
+          bagsView.classList.remove("hidden");
+          bagsView.classList.add("flex");
+        }
+        if (bagsBtn) {
+          bagsBtn.classList.add(...activeClasses);
+          bagsBtn.classList.remove(...inactiveClasses);
+        }
+        populateBagOfficeDropdown();
+        renderBagsView();
       }
     }
 
     function formatSourceOfficeLabel(off) {
       return `${off.sl}. ${off.name.toUpperCase()} — ${off.pincode} (${off.division})`;
-    }
-
-    function populateRegisterOfficeDropdown() {
-      const searchInput = document.getElementById("registerOfficeSearchInput");
-      const offices = MASTER_OFFICES[state.category];
-      const currentOffice = offices[state.selectedOfficeIndex] || offices[0];
-      if (searchInput && currentOffice) {
-        searchInput.value = formatSourceOfficeLabel(currentOffice);
-      }
-    }
-
-    function populateBagOfficeDropdown() {
-      const searchInput = document.getElementById("bagOfficeSearchInput");
-      const offices = MASTER_OFFICES[state.category];
-      const currentOffice = offices[state.selectedOfficeIndex] || offices[0];
-      if (searchInput && currentOffice) {
-        searchInput.value = formatSourceOfficeLabel(currentOffice);
-      }
     }
 
     function getReportTitleString() {
@@ -1062,28 +1220,33 @@
     function renderAll() {
       updateHeaderMeta();
       renderSummaryTable();
-      populateBagOfficeDropdown();
-      renderBagsView();
       populateRegisterOfficeDropdown();
       renderRegisterView();
+      populateBagOfficeDropdown();
+      renderBagsView();
       updateTotalsAndKPIs();
     }
 
     function updateHeaderMeta() {
-      const bannerTitle = document.getElementById("reportBannerTitle");
-      if (bannerTitle) bannerTitle.textContent = getReportTitleString();
+      const bannerEl = document.getElementById("reportBannerTitle");
+      if (bannerEl) bannerEl.textContent = getReportTitleString();
 
-      const subMeta = document.getElementById("reportSubMeta");
-      if (subMeta) {
+      const subEl = document.getElementById("reportSubMeta");
+      if (subEl) {
         const groupLabel = state.category === "SO" ? "26 Sub Offices (SO)" : "8 Head Offices (HO)";
         const streamLabel = state.unit === "ICH" ? "Speed Post Stream" : "Parcel Stream";
-        subMeta.textContent = `${groupLabel} • ${streamLabel}`;
+        subEl.textContent = `${groupLabel} • ${streamLabel}`;
       }
 
-      const activePages = MASTER_OFFICES[state.category].filter((_, idx) => (state.records[idx]?.articles || []).length > 0).length;
-      const wordBtnLabel = document.getElementById("wordBtnLabel");
-      if (wordBtnLabel) {
-        wordBtnLabel.textContent = activePages > 0 ? `Word Register (${activePages}p .docx)` : "Word Register (.docx)";
+      const activeOfficesWithEntries = MASTER_OFFICES[state.category].filter((_, idx) => {
+        const rec = state.records[idx];
+        return rec && Array.isArray(rec.articles) && rec.articles.length > 0;
+      }).length;
+      const wordLabel = document.getElementById("wordBtnLabel");
+      if (wordLabel) {
+        wordLabel.textContent = activeOfficesWithEntries > 0
+          ? `Word Register (${activeOfficesWithEntries}p .docx)`
+          : "Word Register (.docx)";
       }
 
       const dirBadge = document.getElementById("activeDirBadge");
@@ -1099,9 +1262,9 @@
       tbody.innerHTML = "";
 
       offices.forEach((off, idx) => {
-        const rec = state.records[idx];
+        const rec = state.records[idx] || { total: "", correct: "", wrong: "", articles: [], bagClosures: [] };
         const loggedCount = (rec.articles || []).length;
-        const bagsCount = (rec.bagClosures || []).length;
+        const bagCount = (rec.bagClosures || []).length;
         const tot = parseInt(rec.total, 10) || 0;
         const wrg = parseInt(rec.wrong, 10) || 0;
         const pct = tot > 0 ? ((wrg / tot) * 100).toFixed(2) + "%" : "0.00%";
@@ -1122,8 +1285,7 @@
           <td class="py-1.5 px-2.5 text-center border-r border-slate-200">
             <input type="number" min="0" inputmode="numeric" value="${escapeHtml(rec.correct)}"
               data-idx="${idx}" data-field="correct" placeholder="0"
-              ${bagsCount > 0 ? 'title="Calculated from closed bags in Correctly Addressed Register tab"' : ''}
-              class="summary-num-input w-24 text-center font-semibold text-emerald-800 ${bagsCount > 0 ? 'bg-emerald-50/80 border-emerald-300' : 'bg-white border-slate-300'} border rounded-md px-2 py-1 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+              class="summary-num-input w-24 text-center font-semibold text-emerald-800 bg-white border border-slate-300 rounded-md px-2 py-1 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
           </td>
           <td class="py-1.5 px-2.5 text-center border-r border-slate-200">
             <input type="number" min="0" inputmode="numeric" value="${escapeHtml(rec.wrong)}"
@@ -1131,18 +1293,16 @@
               class="summary-num-input w-24 text-center font-semibold text-postred-700 bg-white border border-slate-300 rounded-md px-2 py-1 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-postred-600" />
           </td>
           <td id="rowPct_${idx}" class="py-2 px-2.5 text-center font-mono font-semibold text-slate-700 border-r border-slate-200">${pct}</td>
-          <td class="py-1.5 px-2 text-center whitespace-nowrap">
-            <div class="inline-flex items-center gap-1">
-              <button type="button" onclick="openOfficeRegister(${idx})"
-                title="Log redirected articles"
+          <td class="py-1.5 px-2 text-center">
+            <div class="inline-flex items-center justify-center gap-1">
+              <button type="button" onclick="openOfficeRegister(${idx})" title="Log Redirected Articles"
                 class="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold ${loggedCount > 0 ? 'bg-navy-800 text-white hover:bg-navy-900' : 'bg-slate-100 text-slate-700 hover:bg-navy-100 hover:text-navy-900'} transition">
                 <span>${loggedCount > 0 ? `${loggedCount} Redir` : '+Redir'}</span>
                 ${hasMismatch ? '<span title="Logged articles differ from summary Redirected count" class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>' : ''}
               </button>
-              <button type="button" onclick="openOfficeBags(${idx})"
-                title="Log closed bag counts in Correctly Addressed Register"
-                class="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold ${bagsCount > 0 ? 'bg-emerald-700 text-white hover:bg-emerald-800' : 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border border-emerald-200'} transition">
-                <span>${bagsCount > 0 ? `${bagsCount} Bag${bagsCount === 1 ? '' : 's'}` : '+Bag'}</span>
+              <button type="button" onclick="openOfficeBags(${idx})" title="Log Closed Bags (Correctly Addressed)"
+                class="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold ${bagCount > 0 ? 'bg-emerald-700 text-white hover:bg-emerald-800' : 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border border-emerald-200'} transition">
+                <span>${bagCount > 0 ? `${bagCount} Bag${bagCount > 1 ? 's' : ''}` : '+Bag'}</span>
               </button>
             </div>
           </td>
@@ -1215,7 +1375,7 @@
       let sumBags = 0;
 
       offices.forEach((_, idx) => {
-        const r = state.records[idx];
+        const r = state.records[idx] || { total: "", correct: "", wrong: "", articles: [], bagClosures: [] };
         sumRec += parseInt(r.total, 10) || 0;
         sumCor += parseInt(r.correct, 10) || 0;
         sumWrg += parseInt(r.wrong, 10) || 0;
@@ -1225,748 +1385,277 @@
 
       const overallPct = sumRec > 0 ? ((sumWrg / sumRec) * 100).toFixed(2) + "%" : "0.00%";
 
-      const setEl = (id, text) => {
-        const el = document.getElementById(id);
-        if (el) el.textContent = text;
-      };
+      document.getElementById("kpiReceived").textContent = sumRec.toLocaleString();
+      document.getElementById("kpiCorrect").textContent = sumCor.toLocaleString();
+      document.getElementById("kpiWrong").textContent = sumWrg.toLocaleString();
+      document.getElementById("kpiPct").textContent = overallPct;
 
-      setEl("kpiReceived", sumRec.toLocaleString());
-      setEl("kpiCorrect", sumCor.toLocaleString());
-      setEl("kpiWrong", sumWrg.toLocaleString());
-      setEl("kpiPct", overallPct);
-
-      setEl("footTotalReceived", sumRec.toLocaleString());
-      setEl("footTotalCorrect", sumCor.toLocaleString());
-      setEl("footTotalWrong", sumWrg.toLocaleString());
-      setEl("footTotalPct", overallPct);
-      setEl("footTotalLogged", `${sumBags} Bags / ${sumLogged} Redir`);
-      setEl("totalBagsPill", sumBags);
-      setEl("totalLoggedPill", sumLogged);
+      document.getElementById("footTotalReceived").textContent = sumRec.toLocaleString();
+      document.getElementById("footTotalCorrect").textContent = sumCor.toLocaleString();
+      document.getElementById("footTotalWrong").textContent = sumWrg.toLocaleString();
+      document.getElementById("footTotalPct").textContent = overallPct;
+      document.getElementById("footTotalLogged").textContent = `${sumLogged} Redir • ${sumBags} Bags`;
+      document.getElementById("totalLoggedPill").textContent = sumLogged;
+      document.getElementById("totalBagsPill").textContent = sumBags;
       updateHeaderMeta();
-    }
-
-    function openOfficeBags(idx) {
-      state.selectedOfficeIndex = idx;
-      switchTab("bags");
-      const countInput = document.getElementById("inputBagCount");
-      if (countInput) countInput.focus();
     }
 
     function openOfficeRegister(idx) {
       state.selectedOfficeIndex = idx;
       switchTab("register");
-      const artInput = document.getElementById("inputArticleNo");
-      if (artInput) artInput.focus();
+      const inp = document.getElementById("inputArticleNo");
+      if (inp) inp.focus();
     }
 
-    function setDefaultBagTime() {
-      const timeInput = document.getElementById("inputBagTime");
-      if (!timeInput) return;
-      const now = new Date();
-      const hh = String(now.getHours()).padStart(2, "0");
-      const mm = String(now.getMinutes()).padStart(2, "0");
-      timeInput.value = `${hh}:${mm}`;
-    }
-
-    // =========================================================================
-    // 5A. BAG CLOSURE ENTRY (CORRECTLY ADDRESSED ARTICLES LOG & AUTO-SUM)
-    // =========================================================================
-    let bagAcMatches = [];
-    let bagAcActiveIndex = -1;
-
-    function renderBagOfficeAutocomplete(query) {
-      const listEl = document.getElementById("bagOfficeAutocompleteList");
-      bagAcMatches = filterSourceOffices(query);
-
-      if (bagAcMatches.length === 0) {
-        listEl.innerHTML = `
-          <div class="px-3 py-2.5 text-xs text-slate-500">
-            No matching office found. Try searching by office letters, PIN code, or division.
-          </div>
-        `;
-        listEl.classList.remove("hidden");
-        return;
-      }
-
-      const selectedPos = bagAcMatches.findIndex(m => m.idx === state.selectedOfficeIndex);
-      bagAcActiveIndex = selectedPos >= 0 ? selectedPos : 0;
-
-      listEl.innerHTML = bagAcMatches.map((item, i) => {
-        const { off, idx } = item;
-        const isActive = i === bagAcActiveIndex;
-        const isCurrent = idx === state.selectedOfficeIndex;
-        const bagsCount = (state.records[idx].bagClosures || []).length;
-        const correctCount = parseInt(state.records[idx].correct, 10) || 0;
-
-        return `
-          <button type="button" data-bag-ac-idx="${i}"
-            class="w-full text-left px-3 py-2 flex items-center justify-between gap-2 transition ${isActive ? 'bg-emerald-100 text-emerald-950' : 'bg-white hover:bg-emerald-50 text-slate-800'}">
-            <div class="min-w-0">
-              <div class="text-xs font-bold text-slate-900 truncate flex items-center gap-1.5">
-                <span>${off.sl}. ${escapeHtml(off.name.toUpperCase())}</span>
-                ${isCurrent ? '<span class="px-1.5 py-0.2 rounded bg-emerald-700 text-white text-[10px] font-semibold">Active</span>' : ''}
-              </div>
-              <div class="text-[11px] text-slate-500 truncate">${escapeHtml(off.division)} • ${bagsCount} Bag${bagsCount === 1 ? '' : 's'} Closed (${correctCount} Correct)</div>
-            </div>
-            <span class="shrink-0 font-mono text-xs font-bold px-2 py-0.5 rounded bg-emerald-800 text-white">${escapeHtml(off.pincode)}</span>
-          </button>
-        `;
-      }).join("");
-
-      listEl.classList.remove("hidden");
-
-      listEl.querySelectorAll("button[data-bag-ac-idx]").forEach(btn => {
-        btn.addEventListener("mousedown", (ev) => {
-          ev.preventDefault();
-          const listPos = parseInt(btn.dataset.bagAcIdx, 10);
-          selectBagOfficeSuggestion(listPos, true);
-        });
-      });
-
-      const activeBtn = listEl.querySelector(`button[data-bag-ac-idx="${bagAcActiveIndex}"]`);
-      if (activeBtn) activeBtn.scrollIntoView({ block: "nearest" });
-    }
-
-    function updateBagAutocompleteHighlight() {
-      const listEl = document.getElementById("bagOfficeAutocompleteList");
-      const buttons = listEl.querySelectorAll("button[data-bag-ac-idx]");
-      buttons.forEach((btn, i) => {
-        if (i === bagAcActiveIndex) {
-          btn.classList.remove("bg-white", "hover:bg-emerald-50", "text-slate-800");
-          btn.classList.add("bg-emerald-100", "text-emerald-950");
-          btn.scrollIntoView({ block: "nearest" });
-        } else {
-          btn.classList.remove("bg-emerald-100", "text-emerald-950");
-          btn.classList.add("bg-white", "hover:bg-emerald-50", "text-slate-800");
-        }
-      });
-    }
-
-    function selectBagOfficeSuggestion(listPos, moveFocusToCount = true) {
-      const item = bagAcMatches[listPos];
-      if (!item) return;
-
-      state.selectedOfficeIndex = item.idx;
-      populateBagOfficeDropdown();
-      renderBagsView();
-      hideBagOfficeAutocomplete();
-
-      if (moveFocusToCount) {
-        const countInput = document.getElementById("inputBagCount");
-        countInput.focus();
-        countInput.select();
-      }
-    }
-
-    function hideBagOfficeAutocomplete() {
-      const listEl = document.getElementById("bagOfficeAutocompleteList");
-      if (listEl) {
-        listEl.classList.add("hidden");
-        listEl.innerHTML = "";
-      }
-      bagAcMatches = [];
-      bagAcActiveIndex = -1;
-    }
-
-    function setupBagOfficeAutocomplete() {
-      const searchInput = document.getElementById("bagOfficeSearchInput");
-      const clearBtn = document.getElementById("clearBagOfficeBtn");
-      const toggleBtn = document.getElementById("toggleBagOfficeBtn");
-      const wrapper = document.getElementById("bagOfficeSearchWrapper");
-      if (!searchInput || !clearBtn || !toggleBtn || !wrapper) return;
-
-      searchInput.addEventListener("focus", () => {
-        searchInput.select();
-        renderBagOfficeAutocomplete("");
-      });
-
-      searchInput.addEventListener("input", () => {
-        renderBagOfficeAutocomplete(searchInput.value);
-      });
-
-      searchInput.addEventListener("blur", () => {
-        setTimeout(() => {
-          hideBagOfficeAutocomplete();
-          populateBagOfficeDropdown();
-        }, 120);
-      });
-
-      clearBtn.addEventListener("mousedown", (e) => {
-        e.preventDefault();
-        searchInput.value = "";
-        searchInput.focus();
-        renderBagOfficeAutocomplete("");
-      });
-
-      toggleBtn.addEventListener("mousedown", (e) => {
-        e.preventDefault();
-        const listEl = document.getElementById("bagOfficeAutocompleteList");
-        if (!listEl.classList.contains("hidden")) {
-          hideBagOfficeAutocomplete();
-        } else {
-          searchInput.focus();
-          renderBagOfficeAutocomplete("");
-        }
-      });
-
-      searchInput.addEventListener("keydown", (e) => {
-        const listEl = document.getElementById("bagOfficeAutocompleteList");
-        if (listEl.classList.contains("hidden") || bagAcMatches.length === 0) {
-          if (e.key === "ArrowDown") {
-            e.preventDefault();
-            renderBagOfficeAutocomplete("");
-          }
-          return;
-        }
-
-        if (e.key === "ArrowDown") {
-          e.preventDefault();
-          bagAcActiveIndex = (bagAcActiveIndex + 1) % bagAcMatches.length;
-          updateBagAutocompleteHighlight();
-        } else if (e.key === "ArrowUp") {
-          e.preventDefault();
-          bagAcActiveIndex = (bagAcActiveIndex - 1 + bagAcMatches.length) % bagAcMatches.length;
-          updateBagAutocompleteHighlight();
-        } else if (e.key === "Enter") {
-          e.preventDefault();
-          if (bagAcActiveIndex >= 0 && bagAcActiveIndex < bagAcMatches.length) {
-            selectBagOfficeSuggestion(bagAcActiveIndex, true);
-          }
-        } else if (e.key === "Escape") {
-          hideBagOfficeAutocomplete();
-          populateBagOfficeDropdown();
-        }
-      });
-
-      document.addEventListener("click", (e) => {
-        if (!wrapper.contains(e.target)) {
-          hideBagOfficeAutocomplete();
-        }
-      });
-    }
-
-    function reconcileSummaryFromBags(idx) {
-      const rec = state.records[idx];
-      const bags = rec.bagClosures || [];
-      const sumCorrect = bags.reduce((acc, b) => acc + (parseInt(b.count, 10) || 0), 0);
-      const wrongCount = parseInt(rec.wrong, 10) || 0;
-
-      if (bags.length > 0) {
-        rec.correct = String(sumCorrect);
-        rec.total = String(sumCorrect + wrongCount);
-      } else {
-        rec.correct = "";
-        rec.total = wrongCount > 0 ? String(wrongCount) : "";
-      }
-    }
-
-    function renderBagsView() {
-      const idx = state.selectedOfficeIndex;
-      const office = MASTER_OFFICES[state.category][idx];
-      const rec = state.records[idx];
-      const bags = rec.bagClosures || [];
-      const sumCorrect = bags.reduce((acc, b) => acc + (parseInt(b.count, 10) || 0), 0);
-
-      document.getElementById("bagTableHeading").textContent = `${office.name.toUpperCase()} — ${office.pincode} (${office.division})`;
-      document.getElementById("bagOfficeClosedCount").textContent = `${bags.length} Bag${bags.length === 1 ? "" : "s"}`;
-      document.getElementById("bagOfficeCorrectSum").textContent = `${sumCorrect.toLocaleString()} Article${sumCorrect === 1 ? "" : "s"}`;
-      document.getElementById("bagTableTotalCell").textContent = sumCorrect.toLocaleString();
-
-      const tbody = document.getElementById("bagTableBody");
-      tbody.innerHTML = "";
-
-      if (bags.length === 0) {
-        tbody.innerHTML = `
-          <tr>
-            <td colspan="5" class="py-8 px-4 text-center text-slate-400 text-xs sm:text-sm">
-              No bag closures recorded yet for <strong>${office.name.toUpperCase()} (${office.pincode})</strong>. Enter the closed bag's article count above.
-            </td>
-          </tr>
-        `;
-        return;
-      }
-
-      bags.forEach((bItem, bIdx) => {
-        const tr = document.createElement("tr");
-        tr.className = bIdx % 2 === 0 ? "bg-white hover:bg-slate-50" : "bg-slate-50/60 hover:bg-slate-100/60";
-        tr.innerHTML = `
-          <td class="py-2 px-3 text-center font-semibold text-slate-700 border-r border-slate-200">Bag #${bIdx + 1}</td>
-          <td class="py-2 px-3 text-center font-mono text-slate-600 border-r border-slate-200">${escapeHtml(bItem.time || "—")}</td>
-          <td class="py-2 px-3 text-center font-mono font-bold text-emerald-800 border-r border-slate-200">${(parseInt(bItem.count, 10) || 0).toLocaleString()}</td>
-          <td class="py-2 px-3 text-slate-700 border-r border-slate-200">${escapeHtml(bItem.remarks || "—")}</td>
-          <td class="py-2 px-3 text-center whitespace-nowrap">
-            <button type="button" onclick="editBagClosure(${bIdx})"
-              class="px-2 py-1 rounded-md text-xs font-semibold text-navy-800 hover:bg-navy-800 hover:text-white transition mr-1">
-              Edit
-            </button>
-            <button type="button" onclick="deleteBagClosure(${bIdx})"
-              class="px-2 py-1 rounded-md text-xs font-semibold text-postred-600 hover:bg-postred-600 hover:text-white transition">
-              Delete
-            </button>
-          </td>
-        `;
-        tbody.appendChild(tr);
-      });
-    }
-
-    function handleAddBagClosure(e) {
-      e.preventDefault();
-      const idx = state.selectedOfficeIndex;
-      const office = MASTER_OFFICES[state.category][idx];
-      const rec = state.records[idx];
-      if (!Array.isArray(rec.bagClosures)) rec.bagClosures = [];
-
-      const countVal = parseInt(document.getElementById("inputBagCount").value, 10);
-      const timeVal = document.getElementById("inputBagTime").value.trim();
-      const remarksVal = document.getElementById("inputBagRemarks").value.trim().toUpperCase();
-
-      if (isNaN(countVal) || countVal <= 0) {
-        showToast("Please enter a valid article count greater than 0 for the closed bag.", "error");
-        return;
-      }
-
-      if (remarksVal && !/^[A-Z]{3}\d{10}$/.test(remarksVal)) {
-        showToast("Invalid Bag ID: Must be 3 alphabets followed by 10 digits (e.g. EBP0012345678).", "error");
-        const bagIdInput = document.getElementById("inputBagRemarks");
-        bagIdInput.focus();
-        bagIdInput.select();
-        return;
-      }
-
-      rec.bagClosures.push({
-        count: countVal,
-        time: timeVal,
-        remarks: remarksVal
-      });
-
-      reconcileSummaryFromBags(idx);
-      saveCurrentDataset();
-      populateBagOfficeDropdown();
-      renderBagsView();
-      updateTotalsAndKPIs();
-
-      document.getElementById("inputBagCount").value = "";
-      document.getElementById("inputBagRemarks").value = "";
-      setDefaultBagTime();
-      document.getElementById("inputBagCount").focus();
-
-      showToast(`Added Bag #${rec.bagClosures.length} (${countVal} articles) to ${office.name.toUpperCase()}.`, "success");
-    }
-
-    function deleteBagClosure(bagIdx) {
-      const idx = state.selectedOfficeIndex;
-      const rec = state.records[idx];
-      const removed = rec.bagClosures.splice(bagIdx, 1)[0];
-
-      reconcileSummaryFromBags(idx);
-      saveCurrentDataset();
-      populateBagOfficeDropdown();
-      renderBagsView();
-      updateTotalsAndKPIs();
-      showToast(`Removed Bag entry (${removed.count} articles).`, "info");
-    }
-
-    function editBagClosure(bagIdx) {
-      const idx = state.selectedOfficeIndex;
-      const rec = state.records[idx];
-      const item = rec.bagClosures[bagIdx];
-      if (!item) return;
-
-      document.getElementById("inputBagCount").value = item.count;
-      document.getElementById("inputBagTime").value = item.time || "";
-      document.getElementById("inputBagRemarks").value = item.remarks || "";
-
-      rec.bagClosures.splice(bagIdx, 1);
-      reconcileSummaryFromBags(idx);
-      saveCurrentDataset();
-      populateBagOfficeDropdown();
-      renderBagsView();
-      updateTotalsAndKPIs();
-
-      const countInput = document.getElementById("inputBagCount");
-      countInput.focus();
-      countInput.select();
-      showToast(`Loaded Bag (${item.count} articles) into form for editing.`, "info");
+    function openOfficeBags(idx) {
+      state.selectedOfficeIndex = idx;
+      switchTab("bags");
+      const inp = document.getElementById("inputBagCount");
+      if (inp) inp.focus();
     }
 
     // =========================================================================
-    // 5B. SOURCE OFFICE AUTOCOMPLETE (SELECT OFFICE FOR REDIRECTED ENTRY)
+    // 5. REDIRECTED ARTICLES REGISTER (TAB 2)
     // =========================================================================
-    let sourceAcMatches = [];
-    let sourceAcActiveIndex = -1;
-
-    function filterSourceOffices(rawQuery) {
+    function populateRegisterOfficeDropdown() {
       const offices = MASTER_OFFICES[state.category];
-      const q = rawQuery.trim().toUpperCase();
-      const allMapped = offices.map((off, idx) => ({ off, idx }));
-
-      if (!q) return allMapped;
-
-      const tokens = q.split(/\s+/).filter(Boolean);
-      const scored = [];
-
-      allMapped.forEach(({ off, idx }) => {
-        const nameNorm = off.name.replace(/\./g, "").toUpperCase();
-        const pinNorm = off.pincode;
-        const divNorm = off.division.toUpperCase();
-        const slStr = String(off.sl);
-        const haystack = `${slStr} ${nameNorm} ${pinNorm} ${divNorm}`;
-
-        const allMatch = tokens.every(tok => haystack.includes(tok));
-        if (!allMatch) return;
-
-        let score = 0;
-        if (nameNorm === q || pinNorm === q || slStr === q) score += 100;
-        else if (nameNorm.startsWith(q)) score += 80;
-        else if (tokens.every(tok => nameNorm.includes(tok))) score += 65;
-        else if (pinNorm.startsWith(q)) score += 55;
-        else score += 35;
-
-        scored.push({ off, idx, score });
-      });
-
-      scored.sort((a, b) => b.score - a.score || a.idx - b.idx);
-      return scored;
+      const off = offices[state.selectedOfficeIndex] || offices[0];
+      const searchInput = document.getElementById("registerOfficeSearchInput");
+      if (searchInput && off) {
+        searchInput.value = formatSourceOfficeLabel(off);
+      }
     }
 
-    function renderSourceOfficeAutocomplete(query) {
+    function renderSourceOfficeAutocomplete(query = "") {
       const listEl = document.getElementById("sourceOfficeAutocompleteList");
-      sourceAcMatches = filterSourceOffices(query);
+      if (!listEl) return;
+      const offices = MASTER_OFFICES[state.category];
+      const q = (query || "").trim().toUpperCase();
 
-      if (sourceAcMatches.length === 0) {
-        listEl.innerHTML = `
-          <div class="px-3 py-2.5 text-xs text-slate-500">
-            No matching office found. Try searching by office letters, PIN code, or division.
-          </div>
-        `;
+      const matches = offices
+        .map((off, idx) => ({ off, idx }))
+        .filter(({ off }) => {
+          if (!q) return true;
+          const hay = `${off.sl} ${off.name} ${off.pincode} ${off.division}`.toUpperCase();
+          return hay.includes(q);
+        });
+
+      if (matches.length === 0) {
+        listEl.innerHTML = `<div class="px-3.5 py-2.5 text-xs text-slate-500">No matching office found in current group.</div>`;
         listEl.classList.remove("hidden");
         return;
       }
 
-      const selectedPos = sourceAcMatches.findIndex(m => m.idx === state.selectedOfficeIndex);
-      sourceAcActiveIndex = selectedPos >= 0 ? selectedPos : 0;
-
-      listEl.innerHTML = sourceAcMatches.map((item, i) => {
-        const { off, idx } = item;
-        const isActive = i === sourceAcActiveIndex;
-        const isCurrent = idx === state.selectedOfficeIndex;
-        const loggedCount = state.records[idx].articles.length;
-        const wrongCount = parseInt(state.records[idx].wrong, 10) || 0;
-
+      listEl.innerHTML = matches.map(({ off, idx }) => {
+        const count = (state.records[idx]?.articles || []).length;
+        const isSelected = idx === state.selectedOfficeIndex;
         return `
-          <button type="button" data-src-ac-idx="${i}"
-            class="w-full text-left px-3 py-2 flex items-center justify-between gap-2 transition ${isActive ? 'bg-navy-100 text-navy-900' : 'bg-white hover:bg-navy-50 text-slate-800'}">
-            <div class="min-w-0">
-              <div class="text-xs font-bold text-slate-900 truncate flex items-center gap-1.5">
-                <span>${off.sl}. ${escapeHtml(off.name.toUpperCase())}</span>
-                ${isCurrent ? '<span class="px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-800 text-[10px] font-semibold">Active</span>' : ''}
-              </div>
-              <div class="text-[11px] text-slate-500 truncate">${escapeHtml(off.division)} • Logged: ${loggedCount} / Redirected: ${wrongCount}</div>
-            </div>
-            <span class="shrink-0 font-mono text-xs font-bold px-2 py-0.5 rounded bg-navy-800 text-white">${escapeHtml(off.pincode)}</span>
+          <button type="button" data-idx="${idx}"
+            class="source-office-opt w-full text-left px-3.5 py-2 text-xs hover:bg-navy-50 flex items-center justify-between gap-2 ${isSelected ? 'bg-navy-50 font-bold text-navy-900' : 'text-slate-800'}">
+            <span>${escapeHtml(formatSourceOfficeLabel(off))}</span>
+            <span class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold ${count > 0 ? 'bg-navy-800 text-white' : 'bg-slate-100 text-slate-500'}">${count}</span>
           </button>
         `;
       }).join("");
 
-      listEl.classList.remove("hidden");
-
-      listEl.querySelectorAll("button[data-src-ac-idx]").forEach(btn => {
-        btn.addEventListener("mousedown", (ev) => {
-          ev.preventDefault();
-          const listPos = parseInt(btn.dataset.srcAcIdx, 10);
-          selectSourceOfficeSuggestion(listPos, true);
+      listEl.querySelectorAll(".source-office-opt").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.selectedOfficeIndex = parseInt(btn.dataset.idx, 10);
+          listEl.classList.add("hidden");
+          populateRegisterOfficeDropdown();
+          renderRegisterView();
         });
       });
 
-      const activeBtn = listEl.querySelector(`button[data-src-ac-idx="${sourceAcActiveIndex}"]`);
-      if (activeBtn) activeBtn.scrollIntoView({ block: "nearest" });
+      listEl.classList.remove("hidden");
     }
 
-    function updateSourceAutocompleteHighlight() {
-      const listEl = document.getElementById("sourceOfficeAutocompleteList");
-      const buttons = listEl.querySelectorAll("button[data-src-ac-idx]");
-      buttons.forEach((btn, i) => {
-        if (i === sourceAcActiveIndex) {
-          btn.classList.remove("bg-white", "hover:bg-navy-50", "text-slate-800");
-          btn.classList.add("bg-navy-100", "text-navy-900");
-          btn.scrollIntoView({ block: "nearest" });
-        } else {
-          btn.classList.remove("bg-navy-100", "text-navy-900");
-          btn.classList.add("bg-white", "hover:bg-navy-50", "text-slate-800");
-        }
-      });
-    }
-
-    function selectSourceOfficeSuggestion(listPos, moveFocusToArticle = true) {
-      const item = sourceAcMatches[listPos];
-      if (!item) return;
-
-      state.selectedOfficeIndex = item.idx;
-      populateRegisterOfficeDropdown();
-      renderRegisterView();
-      hideSourceOfficeAutocomplete();
-
-      if (moveFocusToArticle) {
-        document.getElementById("inputArticleNo").focus();
-      }
-    }
-
-    function hideSourceOfficeAutocomplete() {
-      const listEl = document.getElementById("sourceOfficeAutocompleteList");
-      if (listEl) {
-        listEl.classList.add("hidden");
-        listEl.innerHTML = "";
-      }
-      sourceAcMatches = [];
-      sourceAcActiveIndex = -1;
-    }
-
-    function setupSourceOfficeAutocomplete() {
-      const searchInput = document.getElementById("registerOfficeSearchInput");
+    function setupSourceOfficeSelector() {
+      const input = document.getElementById("registerOfficeSearchInput");
       const clearBtn = document.getElementById("clearSourceOfficeBtn");
       const toggleBtn = document.getElementById("toggleSourceOfficeBtn");
+      const listEl = document.getElementById("sourceOfficeAutocompleteList");
       const wrapper = document.getElementById("sourceOfficeSearchWrapper");
+      if (!input || !listEl) return;
 
-      searchInput.addEventListener("focus", () => {
-        searchInput.select();
+      input.addEventListener("focus", () => {
+        input.select();
         renderSourceOfficeAutocomplete("");
       });
+      input.addEventListener("input", () => renderSourceOfficeAutocomplete(input.value));
 
-      searchInput.addEventListener("input", () => {
-        renderSourceOfficeAutocomplete(searchInput.value);
-      });
-
-      searchInput.addEventListener("blur", () => {
-        setTimeout(() => {
-          hideSourceOfficeAutocomplete();
-          populateRegisterOfficeDropdown();
-        }, 120);
-      });
-
-      clearBtn.addEventListener("mousedown", (e) => {
-        e.preventDefault();
-        searchInput.value = "";
-        searchInput.focus();
-        renderSourceOfficeAutocomplete("");
-      });
-
-      toggleBtn.addEventListener("mousedown", (e) => {
-        e.preventDefault();
-        const listEl = document.getElementById("sourceOfficeAutocompleteList");
-        if (!listEl.classList.contains("hidden")) {
-          hideSourceOfficeAutocomplete();
-        } else {
-          searchInput.focus();
+      if (clearBtn) {
+        clearBtn.addEventListener("click", () => {
+          input.value = "";
+          input.focus();
           renderSourceOfficeAutocomplete("");
-        }
-      });
-
-      searchInput.addEventListener("keydown", (e) => {
-        const listEl = document.getElementById("sourceOfficeAutocompleteList");
-        if (listEl.classList.contains("hidden") || sourceAcMatches.length === 0) {
-          if (e.key === "ArrowDown") {
-            e.preventDefault();
-            renderSourceOfficeAutocomplete("");
-          }
-          return;
-        }
-
-        if (e.key === "ArrowDown") {
-          e.preventDefault();
-          sourceAcActiveIndex = (sourceAcActiveIndex + 1) % sourceAcMatches.length;
-          updateSourceAutocompleteHighlight();
-        } else if (e.key === "ArrowUp") {
-          e.preventDefault();
-          sourceAcActiveIndex = (sourceAcActiveIndex - 1 + sourceAcMatches.length) % sourceAcMatches.length;
-          updateSourceAutocompleteHighlight();
-        } else if (e.key === "Enter") {
-          e.preventDefault();
-          if (sourceAcActiveIndex >= 0 && sourceAcActiveIndex < sourceAcMatches.length) {
-            selectSourceOfficeSuggestion(sourceAcActiveIndex, true);
-          }
-        } else if (e.key === "Escape") {
-          hideSourceOfficeAutocomplete();
-          populateRegisterOfficeDropdown();
-        }
-      });
-
-      document.addEventListener("click", (e) => {
+        });
+      }
+      if (toggleBtn) {
+        toggleBtn.addEventListener("click", () => {
+          if (listEl.classList.contains("hidden")) renderSourceOfficeAutocomplete("");
+          else listEl.classList.add("hidden");
+        });
+      }
+      document.addEventListener("click", e => {
         if (wrapper && !wrapper.contains(e.target)) {
-          hideSourceOfficeAutocomplete();
+          listEl.classList.add("hidden");
+          populateRegisterOfficeDropdown();
         }
       });
     }
 
     function renderRegisterView() {
+      const offices = MASTER_OFFICES[state.category];
       const idx = state.selectedOfficeIndex;
-      const office = MASTER_OFFICES[state.category][idx];
-      const rec = state.records[idx];
-      const articles = rec.articles;
+      const off = offices[idx] || offices[0];
+      const rec = state.records[idx] || { total: "", correct: "", wrong: "", articles: [], bagClosures: [] };
+      const articles = rec.articles || [];
 
-      document.getElementById("registerTableHeading").textContent = `${office.name.toUpperCase()} — ${office.pincode} (${office.division})`;
-      document.getElementById("regOfficeLoggedCount").textContent = `${articles.length} Article${articles.length === 1 ? "" : "s"}`;
+      const headingEl = document.getElementById("registerTableHeading");
+      if (headingEl && off) {
+        headingEl.textContent = `${off.name.toUpperCase()} — ${off.pincode}`;
+      }
 
+      const loggedCount = articles.length;
       const summaryWrong = parseInt(rec.wrong, 10) || 0;
-      document.getElementById("regOfficeSummaryWrong").textContent = `${summaryWrong} Article${summaryWrong === 1 ? "" : "s"}`;
+
+      const countPill = document.getElementById("regOfficeLoggedCount");
+      if (countPill) countPill.textContent = `${loggedCount} Article${loggedCount === 1 ? "" : "s"}`;
+
+      const summaryPill = document.getElementById("regOfficeSummaryWrong");
+      if (summaryPill) summaryPill.textContent = `${summaryWrong} Article${summaryWrong === 1 ? "" : "s"}`;
 
       const syncBtn = document.getElementById("syncWrongCountBtn");
-      if (articles.length !== summaryWrong) {
-        syncBtn.classList.remove("hidden");
-      } else {
-        syncBtn.classList.add("hidden");
+      if (syncBtn) {
+        if (loggedCount !== summaryWrong) syncBtn.classList.remove("hidden");
+        else syncBtn.classList.add("hidden");
       }
 
       const tbody = document.getElementById("registerTableBody");
-      tbody.innerHTML = "";
+      if (!tbody) return;
 
       if (articles.length === 0) {
         tbody.innerHTML = `
           <tr>
             <td colspan="6" class="py-8 px-4 text-center text-slate-400 text-xs sm:text-sm">
-              No redirected articles logged yet for <strong>${office.name.toUpperCase()} (${office.pincode})</strong>.
+              No redirected articles logged yet for <strong>${escapeHtml(off.name)}</strong> (${off.pincode}). Use the form above to add entries.
             </td>
           </tr>
         `;
         return;
       }
 
-      articles.forEach((item, aIdx) => {
-        const tr = document.createElement("tr");
-        tr.className = aIdx % 2 === 0 ? "bg-white hover:bg-slate-50" : "bg-slate-50/60 hover:bg-slate-100/60";
-        tr.innerHTML = `
-          <td class="py-2 px-3 text-center font-medium text-slate-600 border-r border-slate-200">${aIdx + 1}</td>
-          <td class="py-2 px-3 font-mono font-semibold text-navy-900 border-r border-slate-200">${escapeHtml(item.articleNo)}</td>
-          <td class="py-2 px-3 font-medium text-slate-800 border-r border-slate-200">${escapeHtml(item.correctOffice)}</td>
-          <td class="py-2 px-3 text-center font-mono text-slate-700 border-r border-slate-200">${escapeHtml(item.correctPincode)}</td>
+      tbody.innerHTML = articles.map((item, aIdx) => `
+        <tr class="${aIdx % 2 === 0 ? 'bg-white' : 'bg-slate-50/70'} hover:bg-navy-50/40">
+          <td class="py-2 px-3 text-center font-semibold text-slate-600 border-r border-slate-200">${aIdx + 1}</td>
+          <td class="py-2 px-3 font-mono font-bold text-slate-900 border-r border-slate-200">${escapeHtml(item.articleNo)}</td>
+          <td class="py-2 px-3 font-semibold text-navy-900 border-r border-slate-200">${escapeHtml(item.correctOffice)}</td>
+          <td class="py-2 px-3 text-center font-mono font-semibold text-navy-800 border-r border-slate-200">${escapeHtml(item.correctPincode)}</td>
           <td class="py-2 px-3 text-slate-700 border-r border-slate-200">${escapeHtml(item.address)}</td>
-          <td class="py-2 px-3 text-center whitespace-nowrap">
-            <button type="button" onclick="editLoggedArticle(${aIdx})"
-              class="px-2 py-1 rounded-md text-xs font-semibold text-navy-800 hover:bg-navy-800 hover:text-white transition mr-1">
-              Edit
-            </button>
-            <button type="button" onclick="deleteLoggedArticle(${aIdx})"
-              class="px-2 py-1 rounded-md text-xs font-semibold text-postred-600 hover:bg-postred-600 hover:text-white transition">
-              Delete
-            </button>
+          <td class="py-2 px-3 text-center">
+            <div class="inline-flex items-center gap-1.5">
+              <button type="button" onclick="editLoggedArticle(${aIdx})" class="px-2 py-1 rounded text-xs font-semibold bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200 transition">Edit</button>
+              <button type="button" onclick="deleteLoggedArticle(${aIdx})" class="px-2 py-1 rounded text-xs font-semibold bg-rose-50 text-postred-600 hover:bg-postred-600 hover:text-white border border-rose-200 transition">Del</button>
+            </div>
           </td>
-        `;
-        tbody.appendChild(tr);
-      });
+        </tr>
+      `).join("");
     }
 
-    function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
+    function enforceBarcodeFormat(inputEl) {
+      if (!inputEl) return;
+      const start = inputEl.selectionStart;
+      const raw = inputEl.value.toUpperCase().replace(/[^A-Z0-9]/g, "");
+      let formatted = "";
+      for (let i = 0; i < raw.length && formatted.length < 13; i++) {
+        const ch = raw[i];
+        const pos = formatted.length;
+        if (pos < 2 || pos >= 11) {
+          if (/[A-Z]/.test(ch)) formatted += ch;
+        } else {
+          if (/[0-9]/.test(ch)) formatted += ch;
+        }
+      }
+      inputEl.value = formatted;
+      if (typeof start === "number") {
+        const pos = Math.min(start, formatted.length);
+        try { inputEl.setSelectionRange(pos, pos); } catch (e) {}
+      }
     }
 
     function handleAddArticle(e) {
       e.preventDefault();
-      const idx = state.selectedOfficeIndex;
-      const office = MASTER_OFFICES[state.category][idx];
-      const rec = state.records[idx];
+      const artInput = document.getElementById("inputArticleNo");
+      const offInput = document.getElementById("inputCorrectOffice");
+      const pinInput = document.getElementById("inputCorrectPincode");
+      const addrInput = document.getElementById("inputAddress");
 
-      const articleNo = document.getElementById("inputArticleNo").value.trim().toUpperCase();
-      const correctOffice = document.getElementById("inputCorrectOffice").value.trim().toUpperCase();
-      const correctPincode = document.getElementById("inputCorrectPincode").value.trim();
-      const address = document.getElementById("inputAddress").value.trim().toUpperCase();
+      enforceBarcodeFormat(artInput);
+      const articleNo = artInput.value.trim().toUpperCase();
+      const correctOffice = offInput.value.trim().toUpperCase();
+      const correctPincode = pinInput.value.trim();
+      const address = addrInput.value.trim().toUpperCase();
 
-      if (!/^[A-Z]{2}\d{9}[A-Z]{2}$/.test(articleNo)) {
-        showToast("Invalid Article No: Must be 2 letters + 9 digits + 2 letters (e.g. JR687046747IN).", "error");
-        const artInput = document.getElementById("inputArticleNo");
+      if (!/^[A-Z]{2}[0-9]{9}[A-Z]{2}$/.test(articleNo)) {
+        showToast("Article No must be 2 alphabets + 9 digits + 2 alphabets (e.g. JR687046747IN).", "error");
         artInput.focus();
-        artInput.select();
+        return;
+      }
+      if (!correctOffice) {
+        showToast("Please enter the Correct Delivery Office.", "error");
+        offInput.focus();
+        return;
+      }
+      if (!/^\d{6}$/.test(correctPincode)) {
+        showToast("Correct PIN Code must be exactly 6 digits.", "error");
+        pinInput.focus();
+        return;
+      }
+      if (!address) {
+        showToast("Please enter the recipient Address.", "error");
+        addrInput.focus();
         return;
       }
 
-      if (!correctOffice || !/^\d{6}$/.test(correctPincode) || !address) {
-        showToast("Please enter valid Correct Delivery Office, 6-digit PIN Code, and Address.", "error");
-        return;
-      }
-
-      if (correctPincode === office.pincode) {
-        showToast(`Warning: Correct PIN code (${correctPincode}) is identical to ${office.name}'s PIN code.`, "warn");
-      }
-
-      // Check for duplicate barcode across the same day/unit/category
-      let duplicateOffice = null;
-      MASTER_OFFICES[state.category].forEach((off, oIdx) => {
-        if (state.records[oIdx].articles.some(a => a.articleNo === articleNo)) {
-          duplicateOffice = off.name;
-        }
-      });
-
+      const idx = state.selectedOfficeIndex;
+      const rec = state.records[idx];
       rec.articles.push({ articleNo, correctOffice, correctPincode, address });
 
-      // Remember any newly typed custom Office + PIN code for future autocomplete
+      // Automatically sync Redirected count in Summary if empty or matching previous count
+      const newCount = rec.articles.length;
+      const prevWrong = parseInt(rec.wrong, 10);
+      if (isNaN(prevWrong) || prevWrong === newCount - 1) {
+        rec.wrong = String(newCount);
+        const corVal = parseInt(rec.correct, 10);
+        const totVal = parseInt(rec.total, 10);
+        if (!isNaN(corVal)) {
+          rec.total = String(corVal + newCount);
+        } else if (!isNaN(totVal) && totVal >= newCount) {
+          rec.correct = String(totVal - newCount);
+        }
+      }
+
       rememberCustomOffice(correctOffice, correctPincode, address);
+      saveCurrentDataset();
+
+      artInput.value = "";
+      offInput.value = "";
+      pinInput.value = "";
+      addrInput.value = "";
       hideOfficeAutocomplete();
 
-      // Automatically keep summary Redirected count in sync if Total Received is entered
-      const newCount = rec.articles.length;
-      const totVal = parseInt(rec.total, 10);
-      const bagSum = (rec.bagClosures || []).reduce((acc, b) => acc + (parseInt(b.count, 10) || 0), 0);
-
-      if ((rec.bagClosures || []).length > 0) {
-        rec.wrong = String(newCount);
-        rec.correct = String(bagSum);
-        rec.total = String(bagSum + newCount);
-      } else if (!isNaN(totVal) && totVal >= newCount) {
-        rec.wrong = String(newCount);
-        rec.correct = String(totVal - newCount);
-      } else if (rec.wrong === "" || parseInt(rec.wrong, 10) < newCount) {
-        rec.wrong = String(newCount);
-      }
-
-      saveCurrentDataset();
       populateRegisterOfficeDropdown();
       renderRegisterView();
       updateTotalsAndKPIs();
-
-      // Clear only Article No (and optionally Address) for fast consecutive entries
-      document.getElementById("inputArticleNo").value = "";
-      document.getElementById("inputArticleNo").focus();
-
-      if (duplicateOffice) {
-        showToast(`Added ${articleNo} (Note: Duplicate barcode already logged under ${duplicateOffice}).`, "warn");
-      } else {
-        showToast(`Article ${articleNo} added to ${office.name.toUpperCase()}.`, "success");
-      }
+      artInput.focus();
+      showToast(`Added ${articleNo} to Redirected Register.`, "success");
     }
 
-    function deleteLoggedArticle(articleIdx) {
+    function editLoggedArticle(aIdx) {
       const idx = state.selectedOfficeIndex;
       const rec = state.records[idx];
-      const removed = rec.articles.splice(articleIdx, 1)[0];
-
-      const newCount = rec.articles.length;
-      const totVal = parseInt(rec.total, 10);
-      const bagSum = (rec.bagClosures || []).reduce((acc, b) => acc + (parseInt(b.count, 10) || 0), 0);
-
-      if ((rec.bagClosures || []).length > 0) {
-        rec.wrong = String(newCount);
-        rec.correct = String(bagSum);
-        rec.total = String(bagSum + newCount);
-      } else if (!isNaN(totVal) && totVal >= newCount) {
-        rec.wrong = String(newCount);
-        rec.correct = String(totVal - newCount);
-      } else {
-        rec.wrong = newCount > 0 ? String(newCount) : "";
-      }
-
-      saveCurrentDataset();
-      populateRegisterOfficeDropdown();
-      renderRegisterView();
-      updateTotalsAndKPIs();
-      showToast(`Removed article ${removed.articleNo}.`, "info");
-    }
-
-    function editLoggedArticle(articleIdx) {
-      const idx = state.selectedOfficeIndex;
-      const rec = state.records[idx];
-      const item = rec.articles[articleIdx];
+      const item = rec.articles[aIdx];
       if (!item) return;
 
       document.getElementById("inputArticleNo").value = item.articleNo;
@@ -1974,29 +1663,37 @@
       document.getElementById("inputCorrectPincode").value = item.correctPincode;
       document.getElementById("inputAddress").value = item.address;
 
-      rec.articles.splice(articleIdx, 1);
-
-      const newCount = rec.articles.length;
-      const totVal = parseInt(rec.total, 10);
-      const bagSum = (rec.bagClosures || []).reduce((acc, b) => acc + (parseInt(b.count, 10) || 0), 0);
-
-      if ((rec.bagClosures || []).length > 0) {
-        rec.wrong = String(newCount);
-        rec.correct = String(bagSum);
-        rec.total = String(bagSum + newCount);
-      } else if (!isNaN(totVal) && totVal >= newCount) {
-        rec.wrong = String(newCount);
-        rec.correct = String(totVal - newCount);
-      } else {
-        rec.wrong = newCount > 0 ? String(newCount) : "";
-      }
-
+      rec.articles.splice(aIdx, 1);
       saveCurrentDataset();
       populateRegisterOfficeDropdown();
       renderRegisterView();
       updateTotalsAndKPIs();
       document.getElementById("inputArticleNo").focus();
       showToast(`Loaded ${item.articleNo} into form for editing.`, "info");
+    }
+
+    function deleteLoggedArticle(aIdx) {
+      const idx = state.selectedOfficeIndex;
+      const rec = state.records[idx];
+      const item = rec.articles[aIdx];
+      if (!item) return;
+
+      rec.articles.splice(aIdx, 1);
+      const newCount = rec.articles.length;
+      const prevWrong = parseInt(rec.wrong, 10);
+      if (!isNaN(prevWrong) && prevWrong === newCount + 1) {
+        rec.wrong = newCount > 0 ? String(newCount) : "";
+        const corVal = parseInt(rec.correct, 10);
+        if (!isNaN(corVal)) {
+          rec.total = String(corVal + newCount);
+        }
+      }
+
+      saveCurrentDataset();
+      populateRegisterOfficeDropdown();
+      renderRegisterView();
+      updateTotalsAndKPIs();
+      showToast(`Removed ${item.articleNo}.`, "info");
     }
 
     function syncRegisterCountToSummary() {
@@ -2019,217 +1716,366 @@
     }
 
     // =========================================================================
-    // 7. CORRECT OFFICE AUTOCOMPLETE (KEYBOARD & TOUCH FRIENDLY)
+    // 6. CORRECTLY ADDRESSED REGISTER / BAG CLOSURES (TAB 3)
     // =========================================================================
-    let acMatches = [];
-    let acActiveIndex = -1;
-
-    function searchOfficeDirectory(rawQuery) {
-      const q = rawQuery.trim().toUpperCase();
-      if (!q) return [];
-
-      const tokens = q.split(/\s+/).filter(Boolean);
-      const directory = getMergedOfficeDirectory();
-      const scored = [];
-
-      directory.forEach(entry => {
-        const officeNorm = entry.office.replace(/\./g, "").toUpperCase();
-        const pinNorm = entry.pincode;
-        const kwNorm = (entry.keywords || "").replace(/\./g, "").toUpperCase();
-        const divNorm = (entry.division || "").toUpperCase();
-        const haystack = `${officeNorm} ${pinNorm} ${kwNorm} ${divNorm}`;
-
-        // Every typed word/fragment must match somewhere in office name, PIN, or locality keywords
-        const allMatch = tokens.every(tok => haystack.includes(tok));
-        if (!allMatch) return;
-
-        let score = 0;
-        let matchedKeyword = "";
-
-        if (officeNorm === q || pinNorm === q) score += 100;
-        else if (officeNorm.startsWith(q)) score += 80;
-        else if (tokens.every(tok => officeNorm.includes(tok))) score += 60;
-        else if (pinNorm.startsWith(q)) score += 55;
-        else {
-          score += 35;
-          // Identify which locality keyword matched to show a helpful hint badge
-          const kwWords = kwNorm.split(/\s+/);
-          const hit = kwWords.find(w => tokens.some(tok => w.includes(tok)));
-          if (hit) matchedKeyword = hit;
-        }
-
-        if (entry.isCustom) score += 10;
-
-        scored.push({ ...entry, score, matchedKeyword });
-      });
-
-      scored.sort((a, b) => b.score - a.score || a.office.localeCompare(b.office));
-      return scored.slice(0, 12);
+    function populateBagOfficeDropdown() {
+      const offices = MASTER_OFFICES[state.category];
+      const off = offices[state.selectedOfficeIndex] || offices[0];
+      const searchInput = document.getElementById("bagOfficeSearchInput");
+      if (searchInput && off) {
+        searchInput.value = formatSourceOfficeLabel(off);
+      }
+      const timeInput = document.getElementById("inputBagTime");
+      if (timeInput && !timeInput.value) {
+        timeInput.value = getCurrentTime24();
+      }
     }
 
-    function renderOfficeAutocomplete(query) {
-      const listEl = document.getElementById("officeAutocompleteList");
-      acMatches = searchOfficeDirectory(query);
-      acActiveIndex = acMatches.length > 0 ? 0 : -1;
+    function renderBagOfficeAutocomplete(query = "") {
+      const listEl = document.getElementById("bagOfficeAutocompleteList");
+      if (!listEl) return;
+      const offices = MASTER_OFFICES[state.category];
+      const q = (query || "").trim().toUpperCase();
 
-      if (acMatches.length === 0) {
-        listEl.classList.add("hidden");
-        listEl.innerHTML = "";
+      const matches = offices
+        .map((off, idx) => ({ off, idx }))
+        .filter(({ off }) => {
+          if (!q) return true;
+          const hay = `${off.sl} ${off.name} ${off.pincode} ${off.division}`.toUpperCase();
+          return hay.includes(q);
+        });
+
+      if (matches.length === 0) {
+        listEl.innerHTML = `<div class="px-3.5 py-2.5 text-xs text-slate-500">No matching office found.</div>`;
+        listEl.classList.remove("hidden");
         return;
       }
 
-      listEl.innerHTML = acMatches.map((item, i) => {
-        const isActive = i === acActiveIndex;
-        const badge = item.matchedKeyword
-          ? `<span class="ml-1.5 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-semibold">Via: ${escapeHtml(item.matchedKeyword)}</span>`
-          : (item.isCustom ? `<span class="ml-1.5 px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-semibold">Saved</span>` : "");
-
+      listEl.innerHTML = matches.map(({ off, idx }) => {
+        const bags = state.records[idx]?.bagClosures || [];
+        const sum = bags.reduce((acc, b) => acc + (parseInt(b.count, 10) || 0), 0);
+        const isSelected = idx === state.selectedOfficeIndex;
         return `
-          <button type="button" data-ac-idx="${i}"
-            class="w-full text-left px-3 py-2 flex items-center justify-between gap-2 transition ${isActive ? 'bg-navy-100 text-navy-900' : 'bg-white hover:bg-navy-50 text-slate-800'}">
-            <div class="min-w-0">
-              <div class="text-xs font-bold text-slate-900 truncate">${escapeHtml(item.office)}${badge}</div>
-              <div class="text-[11px] text-slate-500 truncate">${escapeHtml(item.division)}</div>
-            </div>
-            <span class="shrink-0 font-mono text-xs font-bold px-2 py-0.5 rounded bg-navy-800 text-white">${escapeHtml(item.pincode)}</span>
+          <button type="button" data-idx="${idx}"
+            class="bag-office-opt w-full text-left px-3.5 py-2 text-xs hover:bg-emerald-50 flex items-center justify-between gap-2 ${isSelected ? 'bg-emerald-50 font-bold text-emerald-950' : 'text-slate-800'}">
+            <span>${escapeHtml(formatSourceOfficeLabel(off))}</span>
+            <span class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold ${bags.length > 0 ? 'bg-emerald-700 text-white' : 'bg-slate-100 text-slate-500'}">${bags.length} Bags (${sum})</span>
           </button>
         `;
       }).join("");
 
-      listEl.classList.remove("hidden");
-
-      // Use mousedown/touchstart so selection fires before input blur hides the menu
-      listEl.querySelectorAll("button[data-ac-idx]").forEach(btn => {
-        btn.addEventListener("mousedown", (ev) => {
-          ev.preventDefault();
-          const selIdx = parseInt(btn.dataset.acIdx, 10);
-          selectOfficeSuggestion(selIdx);
+      listEl.querySelectorAll(".bag-office-opt").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.selectedOfficeIndex = parseInt(btn.dataset.idx, 10);
+          listEl.classList.add("hidden");
+          populateBagOfficeDropdown();
+          renderBagsView();
         });
       });
+
+      listEl.classList.remove("hidden");
     }
 
-    function updateAutocompleteHighlight() {
-      const listEl = document.getElementById("officeAutocompleteList");
-      const buttons = listEl.querySelectorAll("button[data-ac-idx]");
-      buttons.forEach((btn, i) => {
-        if (i === acActiveIndex) {
-          btn.classList.remove("bg-white", "hover:bg-navy-50", "text-slate-800");
-          btn.classList.add("bg-navy-100", "text-navy-900");
-          btn.scrollIntoView({ block: "nearest" });
-        } else {
-          btn.classList.remove("bg-navy-100", "text-navy-900");
-          btn.classList.add("bg-white", "hover:bg-navy-50", "text-slate-800");
+    function setupBagOfficeSelector() {
+      const input = document.getElementById("bagOfficeSearchInput");
+      const clearBtn = document.getElementById("clearBagOfficeBtn");
+      const toggleBtn = document.getElementById("toggleBagOfficeBtn");
+      const listEl = document.getElementById("bagOfficeAutocompleteList");
+      const wrapper = document.getElementById("bagOfficeSearchWrapper");
+      if (!input || !listEl) return;
+
+      input.addEventListener("focus", () => {
+        input.select();
+        renderBagOfficeAutocomplete("");
+      });
+      input.addEventListener("input", () => renderBagOfficeAutocomplete(input.value));
+
+      if (clearBtn) {
+        clearBtn.addEventListener("click", () => {
+          input.value = "";
+          input.focus();
+          renderBagOfficeAutocomplete("");
+        });
+      }
+      if (toggleBtn) {
+        toggleBtn.addEventListener("click", () => {
+          if (listEl.classList.contains("hidden")) renderBagOfficeAutocomplete("");
+          else listEl.classList.add("hidden");
+        });
+      }
+      document.addEventListener("click", e => {
+        if (wrapper && !wrapper.contains(e.target)) {
+          listEl.classList.add("hidden");
+          populateBagOfficeDropdown();
         }
       });
     }
 
-    function selectOfficeSuggestion(idx) {
-      const item = acMatches[idx];
-      if (!item) return;
-
-      const officeInput = document.getElementById("inputCorrectOffice");
-      const pinInput = document.getElementById("inputCorrectPincode");
-      const addrInput = document.getElementById("inputAddress");
-
-      officeInput.value = item.office;
-      pinInput.value = item.pincode;
-      hideOfficeAutocomplete();
-      addrInput.focus();
+    function enforceBagIdFormat(inputEl) {
+      if (!inputEl) return;
+      const start = inputEl.selectionStart;
+      const raw = inputEl.value.toUpperCase().replace(/[^A-Z0-9]/g, "");
+      let formatted = "";
+      for (let i = 0; i < raw.length && formatted.length < 13; i++) {
+        const ch = raw[i];
+        const pos = formatted.length;
+        if (pos < 3) {
+          if (/[A-Z]/.test(ch)) formatted += ch;
+        } else {
+          if (/[0-9]/.test(ch)) formatted += ch;
+        }
+      }
+      inputEl.value = formatted;
+      if (typeof start === "number") {
+        const pos = Math.min(start, formatted.length);
+        try { inputEl.setSelectionRange(pos, pos); } catch (e) {}
+      }
     }
 
+    function reconcileBagSumToSummary(idx) {
+      const rec = state.records[idx];
+      const bags = rec.bagClosures || [];
+      const bagSum = bags.reduce((acc, b) => acc + (parseInt(b.count, 10) || 0), 0);
+      rec.correct = bagSum > 0 ? String(bagSum) : "";
+
+      const wrgNum = parseInt(rec.wrong, 10) || 0;
+      const totalCombined = bagSum + wrgNum;
+      rec.total = totalCombined > 0 ? String(totalCombined) : "";
+    }
+
+    function handleAddBagClosure(e) {
+      e.preventDefault();
+      const countInput = document.getElementById("inputBagCount");
+      const timeInput = document.getElementById("inputBagTime");
+      const bagIdInput = document.getElementById("inputBagRemarks");
+
+      const count = parseInt(countInput.value, 10);
+      if (isNaN(count) || count <= 0) {
+        showToast("Please enter a valid number of articles in the closed bag.", "error");
+        countInput.focus();
+        return;
+      }
+
+      enforceBagIdFormat(bagIdInput);
+      const bagId = bagIdInput.value.trim().toUpperCase();
+      if (bagId && !/^[A-Z]{3}[0-9]{10}$/.test(bagId)) {
+        showToast("Bag ID must be 3 alphabets followed by 10 digits (e.g. EBP0012345678).", "error");
+        bagIdInput.focus();
+        return;
+      }
+
+      const closingTime = (timeInput.value || getCurrentTime24()).trim();
+      const idx = state.selectedOfficeIndex;
+      const rec = state.records[idx];
+      if (!Array.isArray(rec.bagClosures)) rec.bagClosures = [];
+
+      rec.bagClosures.push({
+        count,
+        time: closingTime,
+        bagId
+      });
+
+      reconcileBagSumToSummary(idx);
+      saveCurrentDataset();
+
+      countInput.value = "";
+      bagIdInput.value = "";
+      timeInput.value = getCurrentTime24();
+
+      populateBagOfficeDropdown();
+      renderBagsView();
+      updateTotalsAndKPIs();
+      countInput.focus();
+      showToast(`Added bag closure (${count} articles).`, "success");
+    }
+
+    function editBagClosure(bIdx) {
+      const idx = state.selectedOfficeIndex;
+      const rec = state.records[idx];
+      const item = (rec.bagClosures || [])[bIdx];
+      if (!item) return;
+
+      document.getElementById("inputBagCount").value = item.count;
+      document.getElementById("inputBagTime").value = item.time || getCurrentTime24();
+      document.getElementById("inputBagRemarks").value = item.bagId || "";
+
+      rec.bagClosures.splice(bIdx, 1);
+      reconcileBagSumToSummary(idx);
+      saveCurrentDataset();
+      populateBagOfficeDropdown();
+      renderBagsView();
+      updateTotalsAndKPIs();
+      document.getElementById("inputBagCount").focus();
+      showToast("Loaded bag entry into form for editing.", "info");
+    }
+
+    function deleteBagClosure(bIdx) {
+      const idx = state.selectedOfficeIndex;
+      const rec = state.records[idx];
+      if (!Array.isArray(rec.bagClosures) || !rec.bagClosures[bIdx]) return;
+
+      rec.bagClosures.splice(bIdx, 1);
+      reconcileBagSumToSummary(idx);
+      saveCurrentDataset();
+      populateBagOfficeDropdown();
+      renderBagsView();
+      updateTotalsAndKPIs();
+      showToast("Removed bag closure entry.", "info");
+    }
+
+    function renderBagsView() {
+      const offices = MASTER_OFFICES[state.category];
+      const idx = state.selectedOfficeIndex;
+      const off = offices[idx] || offices[0];
+      const rec = state.records[idx] || { bagClosures: [] };
+      const bags = rec.bagClosures || [];
+
+      const totalArticles = bags.reduce((acc, b) => acc + (parseInt(b.count, 10) || 0), 0);
+
+      const headingEl = document.getElementById("bagTableHeading");
+      if (headingEl && off) {
+        headingEl.textContent = `${off.name.toUpperCase()} — ${off.pincode}`;
+      }
+
+      const closedCountEl = document.getElementById("bagOfficeClosedCount");
+      if (closedCountEl) closedCountEl.textContent = `${bags.length} Bag${bags.length === 1 ? "" : "s"}`;
+
+      const correctSumEl = document.getElementById("bagOfficeCorrectSum");
+      if (correctSumEl) correctSumEl.textContent = `${totalArticles} Article${totalArticles === 1 ? "" : "s"}`;
+
+      const totalCellEl = document.getElementById("bagTableTotalCell");
+      if (totalCellEl) totalCellEl.textContent = totalArticles;
+
+      const tbody = document.getElementById("bagTableBody");
+      if (!tbody) return;
+
+      if (bags.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="5" class="py-8 px-4 text-center text-slate-400 text-xs sm:text-sm">
+              No closed bags recorded yet for <strong>${escapeHtml(off.name)}</strong> (${off.pincode}). Add each closed bag above.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = bags.map((b, bIdx) => `
+        <tr class="${bIdx % 2 === 0 ? 'bg-white' : 'bg-slate-50/70'} hover:bg-emerald-50/40">
+          <td class="py-2 px-3 text-center font-semibold text-slate-600 border-r border-slate-200">${bIdx + 1}</td>
+          <td class="py-2 px-3 text-center font-mono text-slate-700 border-r border-slate-200">${escapeHtml(b.time || "-")}</td>
+          <td class="py-2 px-3 text-center font-mono font-bold text-emerald-800 border-r border-slate-200">${b.count}</td>
+          <td class="py-2 px-3 font-mono text-slate-700 border-r border-slate-200">${escapeHtml(b.bagId || "—")}</td>
+          <td class="py-2 px-3 text-center">
+            <div class="inline-flex items-center gap-1.5">
+              <button type="button" onclick="editBagClosure(${bIdx})" class="px-2 py-1 rounded text-xs font-semibold bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200 transition">Edit</button>
+              <button type="button" onclick="deleteBagClosure(${bIdx})" class="px-2 py-1 rounded text-xs font-semibold bg-rose-50 text-postred-600 hover:bg-postred-600 hover:text-white border border-rose-200 transition">Del</button>
+            </div>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    // =========================================================================
+    // 7. CORRECT DELIVERY OFFICE AUTOCOMPLETE (UNIT-AWARE 212 DIRECTORY)
+    // =========================================================================
     function hideOfficeAutocomplete() {
       const listEl = document.getElementById("officeAutocompleteList");
-      if (listEl) {
-        listEl.classList.add("hidden");
-        listEl.innerHTML = "";
-      }
-      acMatches = [];
-      acActiveIndex = -1;
+      if (listEl) listEl.classList.add("hidden");
     }
 
     function setupOfficeAutocomplete() {
-      const officeInput = document.getElementById("inputCorrectOffice");
+      const offInput = document.getElementById("inputCorrectOffice");
       const pinInput = document.getElementById("inputCorrectPincode");
+      const listEl = document.getElementById("officeAutocompleteList");
       const wrapper = document.getElementById("correctOfficeWrapper");
-      if (!officeInput || !pinInput || !wrapper) return;
+      if (!offInput || !pinInput || !listEl) return;
 
-      officeInput.addEventListener("input", () => {
-        renderOfficeAutocomplete(officeInput.value);
-      });
-
-      officeInput.addEventListener("focus", () => {
-        if (officeInput.value.trim()) {
-          renderOfficeAutocomplete(officeInput.value);
-        }
-      });
-
-      officeInput.addEventListener("blur", () => {
-        setTimeout(hideOfficeAutocomplete, 130);
-      });
-
-      officeInput.addEventListener("keydown", (e) => {
-        const listEl = document.getElementById("officeAutocompleteList");
-        if (!listEl || listEl.classList.contains("hidden") || acMatches.length === 0) return;
-
-        if (e.key === "ArrowDown") {
-          e.preventDefault();
-          acActiveIndex = (acActiveIndex + 1) % acMatches.length;
-          updateAutocompleteHighlight();
-        } else if (e.key === "ArrowUp") {
-          e.preventDefault();
-          acActiveIndex = (acActiveIndex - 1 + acMatches.length) % acMatches.length;
-          updateAutocompleteHighlight();
-        } else if (e.key === "Enter" || e.key === "Tab") {
-          if (acActiveIndex >= 0 && acActiveIndex < acMatches.length) {
-            e.preventDefault();
-            selectOfficeSuggestion(acActiveIndex);
-          }
-        } else if (e.key === "Escape") {
+      const renderMatches = (query) => {
+        const q = (query || "").trim().toUpperCase();
+        if (!q) {
           hideOfficeAutocomplete();
+          return;
         }
+        const dir = getMergedOfficeDirectory();
+        const matches = dir.filter(item =>
+          item.office.includes(q) ||
+          item.pincode.startsWith(q) ||
+          (item.keywords && item.keywords.includes(q))
+        ).slice(0, 25);
+
+        if (matches.length === 0) {
+          hideOfficeAutocomplete();
+          return;
+        }
+
+        listEl.innerHTML = matches.map(m => `
+          <button type="button" data-office="${escapeHtml(m.office)}" data-pin="${escapeHtml(m.pincode)}"
+            class="dir-opt-btn w-full text-left px-3.5 py-2 text-xs hover:bg-navy-50 flex items-center justify-between gap-2">
+            <div>
+              <div class="font-bold text-slate-900">${escapeHtml(m.office)}</div>
+              <div class="text-[10px] text-slate-500">${escapeHtml(m.division || "")}</div>
+            </div>
+            <span class="font-mono font-bold text-navy-800 bg-navy-100 px-2 py-0.5 rounded">${escapeHtml(m.pincode)}</span>
+          </button>
+        `).join("");
+
+        listEl.querySelectorAll(".dir-opt-btn").forEach(btn => {
+          btn.addEventListener("click", () => {
+            offInput.value = btn.dataset.office;
+            pinInput.value = btn.dataset.pin;
+            hideOfficeAutocomplete();
+            document.getElementById("inputAddress").focus();
+          });
+        });
+
+        listEl.classList.remove("hidden");
+      };
+
+      offInput.addEventListener("input", () => renderMatches(offInput.value));
+      offInput.addEventListener("focus", () => {
+        if (offInput.value.trim()) renderMatches(offInput.value);
       });
 
-      // Bidirectional 6-digit PIN code auto-fill
       pinInput.addEventListener("input", () => {
         const cleanPin = pinInput.value.replace(/\D/g, "").slice(0, 6);
         pinInput.value = cleanPin;
         if (cleanPin.length === 6) {
-          const matches = getMergedOfficeDirectory().filter(d => d.pincode === cleanPin);
-          if (matches.length === 1) {
-            officeInput.value = matches[0].office;
-            hideOfficeAutocomplete();
-          } else if (matches.length > 1) {
-            renderOfficeAutocomplete(cleanPin);
+          const dir = getMergedOfficeDirectory();
+          const hit = dir.find(item => item.pincode === cleanPin);
+          if (hit && !offInput.value.trim()) {
+            offInput.value = hit.office;
           }
         }
       });
 
-      document.addEventListener("click", (e) => {
-        if (!wrapper.contains(e.target)) {
+      document.addEventListener("click", e => {
+        if (wrapper && !wrapper.contains(e.target)) {
           hideOfficeAutocomplete();
         }
       });
     }
 
-    function getFileBaseName(prefix) {
-      const unitTag = state.unit === "ICH" ? "ICH_TRICHY_2B" : "PH_TRICHY_2B";
-      const catTag = state.category === "HO" ? "_HO" : "";
-      const dateTag = formatDisplayDate(state.dateISO);
-      return `${unitTag}${catTag}_${prefix}_${dateTag}`;
+    function getFileBaseName(suffix) {
+      const unitStr = state.unit === "ICH" ? "ICH_TRICHY_2B" : "PH_TRICHY_2B";
+      const hoStr = state.category === "HO" ? "_HO" : "";
+      const dateStr = formatDisplayDate(state.dateISO);
+      return `${unitStr}${hoStr}_${suffix}_${dateStr}`;
     }
 
     // =========================================================================
-    // 8A. EXCEL SUMMARY EXPORT (.xlsx) — EXACT FONT SIZE, ALIGNMENT, BORDERS & LAYOUT AS SUBMITTED
+    // 8. EXPORT 1: EXCEL SUMMARY (.xlsx) — EXACT FONT, ALIGNMENT & FORMULAS
     // =========================================================================
     function downloadExcelSummary() {
-      if (typeof window.XLSX === "undefined") {
-        showToast("Excel library is still loading. Please try again.", "error");
-        return;
-      }
-
       try {
+        if (typeof window.XLSX === "undefined") {
+          showToast("Excel export library is still loading. Please check internet connection and retry.", "error");
+          return;
+        }
         const offices = MASTER_OFFICES[state.category];
-        const thinBorder = {
+        const titleStr = getReportTitleString();
+
+        const borderThin = {
           top: { style: "thin", color: { rgb: "000000" } },
           bottom: { style: "thin", color: { rgb: "000000" } },
           left: { style: "thin", color: { rgb: "000000" } },
@@ -2239,61 +2085,57 @@
         const titleStyle = {
           font: { name: "Calibri", sz: 12, bold: true, color: { rgb: "000000" } },
           alignment: { horizontal: "center", vertical: "center", wrapText: true },
-          border: thinBorder
+          border: borderThin
         };
 
         const headerStyle = {
           font: { name: "Calibri", sz: 11, bold: true, color: { rgb: "000000" } },
-          alignment: { horizontal: "center", vertical: "center", wrapText: true },
           fill: { fgColor: { rgb: "D9E1F2" } },
-          border: thinBorder
+          alignment: { horizontal: "center", vertical: "center", wrapText: true },
+          border: borderThin
         };
 
         const dataCenterStyle = {
           font: { name: "Calibri", sz: 11, bold: false, color: { rgb: "000000" } },
-          alignment: { horizontal: "center", vertical: "center" },
-          border: thinBorder
+          alignment: { horizontal: "center", vertical: "center", wrapText: true },
+          border: borderThin
         };
 
         const dataLeftStyle = {
           font: { name: "Calibri", sz: 11, bold: false, color: { rgb: "000000" } },
-          alignment: { horizontal: "left", vertical: "center" },
-          border: thinBorder
+          alignment: { horizontal: "left", vertical: "center", wrapText: true },
+          border: borderThin
         };
 
-        const dataPctStyle = {
+        const pctStyle = {
           font: { name: "Calibri", sz: 11, bold: false, color: { rgb: "000000" } },
           alignment: { horizontal: "center", vertical: "center" },
-          border: thinBorder,
-          numFmt: "0.00%"
+          numFmt: "0.00%",
+          border: borderThin
         };
 
-        const totalCenterStyle = {
+        const totalStyle = {
           font: { name: "Calibri", sz: 11, bold: true, color: { rgb: "000000" } },
-          alignment: { horizontal: "center", vertical: "center" },
           fill: { fgColor: { rgb: "F2F2F2" } },
-          border: thinBorder
+          alignment: { horizontal: "center", vertical: "center" },
+          border: borderThin
         };
 
         const totalPctStyle = {
           font: { name: "Calibri", sz: 11, bold: true, color: { rgb: "000000" } },
-          alignment: { horizontal: "center", vertical: "center" },
           fill: { fgColor: { rgb: "F2F2F2" } },
-          border: thinBorder,
-          numFmt: "0.00%"
+          alignment: { horizontal: "center", vertical: "center" },
+          numFmt: "0.00%",
+          border: borderThin
         };
 
         const ws = {};
-        const totalRowsCount = offices.length + 3; // Row 1 Title, Row 2 Headers, Rows 3..N+2 Data, Row N+3 Total
-        ws["!ref"] = `A1:H${totalRowsCount}`;
+        ws["A1"] = { v: titleStr, t: "s", s: titleStyle };
+        for (let c = 1; c < 8; c++) {
+          const colLetter = String.fromCharCode(65 + c);
+          ws[`${colLetter}1`] = { v: "", t: "s", s: titleStyle };
+        }
 
-        // Row 1: Merged Title Banner (A1:H1)
-        const titleCols = ["A1", "B1", "C1", "D1", "E1", "F1", "G1", "H1"];
-        titleCols.forEach((ref, i) => {
-          ws[ref] = { v: i === 0 ? getReportTitleString() : "", t: "s", s: titleStyle };
-        });
-
-        // Row 2: Column Headers (A2:H2)
         const headers = [
           "SL",
           "DIVISION",
@@ -2304,62 +2146,47 @@
           "ARTICLES WRONGLY ADDRESSED WITH THE PINCODE (REDIRECTED)",
           "% OF WRONG PINCODE"
         ];
-        const colLetters = ["A", "B", "C", "D", "E", "F", "G", "H"];
-        headers.forEach((hText, cIdx) => {
-          ws[`${colLetters[cIdx]}2`] = { v: hText, t: "s", s: headerStyle };
+        headers.forEach((h, cIdx) => {
+          const colLetter = String.fromCharCode(65 + cIdx);
+          ws[`${colLetter}2`] = { v: h, t: "s", s: headerStyle };
         });
 
-        // Rows 3..N+2: Office Data Rows
         offices.forEach((off, idx) => {
-          const r = state.records[idx];
-          const tot = parseInt(r.total, 10) || 0;
-          const cor = parseInt(r.correct, 10) || 0;
-          const wrg = parseInt(r.wrong, 10) || 0;
-          const rowNum = idx + 3;
+          const r = idx + 3;
+          const rec = state.records[idx] || {};
+          const tot = parseInt(rec.total, 10) || 0;
+          const cor = parseInt(rec.correct, 10) || 0;
+          const wrg = parseInt(rec.wrong, 10) || 0;
 
-          ws[`A${rowNum}`] = { v: off.sl, t: "n", s: dataCenterStyle };
-          ws[`B${rowNum}`] = { v: off.division, t: "s", s: dataLeftStyle };
-          ws[`C${rowNum}`] = { v: off.name, t: "s", s: dataLeftStyle };
-          ws[`D${rowNum}`] = { v: Number(off.pincode), t: "n", s: dataCenterStyle };
-          ws[`E${rowNum}`] = { v: tot, t: "n", s: dataCenterStyle };
-          ws[`F${rowNum}`] = { v: cor, t: "n", s: dataCenterStyle };
-          ws[`G${rowNum}`] = { v: wrg, t: "n", s: dataCenterStyle };
-          ws[`H${rowNum}`] = {
-            t: "n",
-            f: `IF(E${rowNum}>0,G${rowNum}/E${rowNum},0)`,
-            v: tot > 0 ? wrg / tot : 0,
-            s: dataPctStyle
-          };
+          ws[`A${r}`] = { v: off.sl, t: "n", s: dataCenterStyle };
+          ws[`B${r}`] = { v: off.division, t: "s", s: dataLeftStyle };
+          ws[`C${r}`] = { v: off.name, t: "s", s: dataLeftStyle };
+          ws[`D${r}`] = { v: parseInt(off.pincode, 10) || off.pincode, t: "n", s: dataCenterStyle };
+          ws[`E${r}`] = { v: tot, t: "n", s: dataCenterStyle };
+          ws[`F${r}`] = { v: cor, t: "n", s: dataCenterStyle };
+          ws[`G${r}`] = { v: wrg, t: "n", s: dataCenterStyle };
+          ws[`H${r}`] = { f: `IF(E${r}>0,G${r}/E${r},0)`, t: "n", s: pctStyle };
         });
 
-        // Bottom TOTAL Row
         const lastDataRow = offices.length + 2;
-        const totRow = offices.length + 3;
-        let sumRec = 0, sumCor = 0, sumWrg = 0;
-        offices.forEach((_, idx) => {
-          const r = state.records[idx];
-          sumRec += parseInt(r.total, 10) || 0;
-          sumCor += parseInt(r.correct, 10) || 0;
-          sumWrg += parseInt(r.wrong, 10) || 0;
-        });
+        const totRow = lastDataRow + 1;
 
-        ws[`A${totRow}`] = { v: "", t: "s", s: totalCenterStyle };
-        ws[`B${totRow}`] = { v: "", t: "s", s: totalCenterStyle };
-        ws[`C${totRow}`] = { v: "TOTAL", t: "s", s: totalCenterStyle };
-        ws[`D${totRow}`] = { v: "", t: "s", s: totalCenterStyle };
-        ws[`E${totRow}`] = { t: "n", f: `SUM(E3:E${lastDataRow})`, v: sumRec, s: totalCenterStyle };
-        ws[`F${totRow}`] = { t: "n", f: `SUM(F3:F${lastDataRow})`, v: sumCor, s: totalCenterStyle };
-        ws[`G${totRow}`] = { t: "n", f: `SUM(G3:G${lastDataRow})`, v: sumWrg, s: totalCenterStyle };
-        ws[`H${totRow}`] = {
-          t: "n",
-          f: `IF(E${totRow}>0,G${totRow}/E${totRow},0)`,
-          v: sumRec > 0 ? sumWrg / sumRec : 0,
-          s: totalPctStyle
-        };
+        ws[`A${totRow}`] = { v: "TOTAL", t: "s", s: totalStyle };
+        ws[`B${totRow}`] = { v: "", t: "s", s: totalStyle };
+        ws[`C${totRow}`] = { v: "", t: "s", s: totalStyle };
+        ws[`D${totRow}`] = { v: "", t: "s", s: totalStyle };
+        ws[`E${totRow}`] = { f: `SUM(E3:E${lastDataRow})`, t: "n", s: totalStyle };
+        ws[`F${totRow}`] = { f: `SUM(F3:F${lastDataRow})`, t: "n", s: totalStyle };
+        ws[`G${totRow}`] = { f: `SUM(G3:G${lastDataRow})`, t: "n", s: totalStyle };
+        ws[`H${totRow}`] = { f: `IF(E${totRow}>0,G${totRow}/E${totRow},0)`, t: "n", s: totalPctStyle };
 
-        ws["!merges"] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 7 } }];
+        ws["!ref"] = `A1:H${totRow}`;
+        ws["!merges"] = [
+          { s: { r: 0, c: 0 }, e: { r: 0, c: 7 } },
+          { s: { r: totRow - 1, c: 0 }, e: { r: totRow - 1, c: 3 } }
+        ];
         ws["!cols"] = [
-          { wch: 5 },
+          { wch: 6 },
           { wch: 24 },
           { wch: 28 },
           { wch: 11 },
@@ -2368,49 +2195,46 @@
           { wch: 20 },
           { wch: 14 }
         ];
+        ws["!rows"] = [
+          { hpt: 24 },
+          { hpt: 44 }
+        ];
 
-        ws["!rows"] = [{ hpt: 26 }, { hpt: 44 }];
-        for (let i = 0; i < offices.length; i++) {
-          ws["!rows"].push({ hpt: 20 });
-        }
-        ws["!rows"].push({ hpt: 22 });
-
-        ws["!freeze"] = { xSplit: 0, ySplit: 2 };
-
-        const wb = window.XLSX.utils.book_new();
-        const sheetName = state.unit === "ICH" ? "ICH_2B_SPEED" : "PH_2B_PARCEL";
-        window.XLSX.utils.book_append_sheet(wb, ws, sheetName);
-        window.XLSX.writeFile(wb, `${getFileBaseName("REDIRECTION_REPORT")}.xlsx`);
-        showToast("Excel Summary (.xlsx) downloaded with exact formatting.", "success");
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "REDIRECTION REPORT");
+        XLSX.writeFile(wb, `${getFileBaseName("REDIRECTION_REPORT")}.xlsx`);
+        showToast("Downloaded Excel Summary (.xlsx).", "success");
       } catch (err) {
-        console.error("Excel export error:", err);
-        showToast("Failed to generate Excel file.", "error");
+        console.error(err);
+        showToast("Error generating Excel file: " + err.message, "error");
       }
     }
 
-    // 8B. PDF SUMMARY EXPORT (.pdf)
+    // =========================================================================
+    // 9. EXPORT 2: SINGLE-PAGE A4 LANDSCAPE PDF SUMMARY (.pdf)
+    // =========================================================================
     function downloadPdfSummary() {
-      if (!window.jspdf || !window.jspdf.jsPDF) {
-        showToast("PDF library is still loading. Please try again.", "error");
-        return;
-      }
-
       try {
+        if (!window.jspdf || !window.jspdf.jsPDF) {
+          showToast("PDF library is still loading. Please retry in a moment.", "error");
+          return;
+        }
         const { jsPDF } = window.jspdf;
         const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
         const offices = MASTER_OFFICES[state.category];
+        const titleStr = getReportTitleString();
 
         doc.setFont("helvetica", "bold");
-        doc.setFontSize(13.5);
+        doc.setFontSize(14);
         doc.setTextColor(20, 36, 66);
-        doc.text(getReportTitleString(), 148.5, 11, { align: "center" });
+        doc.text(titleStr, 148.5, 10.5, { align: "center" });
 
         let sumRec = 0, sumCor = 0, sumWrg = 0;
         const bodyRows = offices.map((off, idx) => {
-          const r = state.records[idx];
-          const tot = parseInt(r.total, 10) || 0;
-          const cor = parseInt(r.correct, 10) || 0;
-          const wrg = parseInt(r.wrong, 10) || 0;
+          const rec = state.records[idx] || {};
+          const tot = parseInt(rec.total, 10) || 0;
+          const cor = parseInt(rec.correct, 10) || 0;
+          const wrg = parseInt(rec.wrong, 10) || 0;
           sumRec += tot;
           sumCor += cor;
           sumWrg += wrg;
@@ -2418,182 +2242,180 @@
           return [off.sl, off.division, off.name, off.pincode, tot, cor, wrg, pct];
         });
 
-        const totalPct = sumRec > 0 ? ((sumWrg / sumRec) * 100).toFixed(2) + "%" : "0.00%";
-        bodyRows.push(["", "", "TOTAL", "", sumRec, sumCor, sumWrg, totalPct]);
+        const totPct = sumRec > 0 ? ((sumWrg / sumRec) * 100).toFixed(2) + "%" : "0.00%";
+        bodyRows.push([
+          { content: "TOTAL", colSpan: 4, styles: { halign: "center", fontStyle: "bold", fillColor: [217, 225, 242] } },
+          { content: String(sumRec), styles: { halign: "center", fontStyle: "bold", fillColor: [217, 225, 242] } },
+          { content: String(sumCor), styles: { halign: "center", fontStyle: "bold", fillColor: [217, 225, 242] } },
+          { content: String(sumWrg), styles: { halign: "center", fontStyle: "bold", fillColor: [217, 225, 242] } },
+          { content: totPct, styles: { halign: "center", fontStyle: "bold", fillColor: [217, 225, 242] } }
+        ]);
 
         doc.autoTable({
           startY: 14.5,
-          margin: { top: 14.5, bottom: 7, left: 10, right: 10 },
+          margin: { left: 8, right: 8, bottom: 7 },
           pageBreak: "avoid",
-          rowPageBreak: "avoid",
           head: [[
             "SL",
             "DIVISION",
             "OFFICE NAME",
             "PINCODE",
-            "TOTAL RECEIVED",
+            "TOTAL ARTICLES RECEIVED",
             "CORRECTLY ADDRESSED",
-            "WRONGLY ADDRESSED",
+            "WRONGLY ADDRESSED (REDIRECTED)",
             "% WRONG PINCODE"
           ]],
           body: bodyRows,
           theme: "grid",
-          styles: { fontSize: 9.5, cellPadding: 1.15, minCellHeight: 6.2, textColor: [30, 41, 59], valign: "middle" },
-          headStyles: { fillColor: [31, 56, 100], textColor: 255, fontStyle: "bold", halign: "center", fontSize: 9, cellPadding: 1.6 },
-          columnStyles: {
-            0: { halign: "center", cellWidth: 12 },
-            1: { cellWidth: 48 },
-            2: { cellWidth: 58 },
-            3: { halign: "center", cellWidth: 23 },
-            4: { halign: "center", cellWidth: 33 },
-            5: { halign: "center", cellWidth: 37 },
-            6: { halign: "center", cellWidth: 37 },
-            7: { halign: "center", cellWidth: 29 }
+          styles: {
+            font: "helvetica",
+            fontSize: 9.5,
+            cellPadding: { top: 1.15, bottom: 1.15, left: 2, right: 2 },
+            textColor: [15, 23, 42],
+            lineColor: [71, 85, 105],
+            lineWidth: 0.2,
+            valign: "middle"
           },
-          didParseCell: function (data) {
-            if (data.row.index === bodyRows.length - 1) {
-              data.cell.styles.fontStyle = "bold";
-              data.cell.styles.fillColor = [232, 238, 248];
-            }
+          headStyles: {
+            fillColor: [31, 56, 100],
+            textColor: [255, 255, 255],
+            fontStyle: "bold",
+            fontSize: 9,
+            halign: "center"
+          },
+          columnStyles: {
+            0: { halign: "center", cellWidth: 11 },
+            1: { halign: "left", cellWidth: 44 },
+            2: { halign: "left", cellWidth: 56 },
+            3: { halign: "center", cellWidth: 22 },
+            4: { halign: "center", cellWidth: 36 },
+            5: { halign: "center", cellWidth: 36 },
+            6: { halign: "center", cellWidth: 44 },
+            7: { halign: "center", cellWidth: 32 }
           }
         });
 
         doc.save(`${getFileBaseName("REDIRECTION_REPORT")}.pdf`);
-        showToast("Single-page PDF Summary (.pdf) downloaded.", "success");
+        showToast("Downloaded single-page PDF Summary.", "success");
       } catch (err) {
-        console.error("PDF summary export error:", err);
-        showToast("Failed to generate PDF Summary.", "error");
+        console.error(err);
+        showToast("Error generating PDF Summary: " + err.message, "error");
       }
     }
 
-    // 8C. WORD REGISTER EXPORT (.docx — ONLY OFFICES WITH ENTRIES, NO EMPTY ROWS)
+    // =========================================================================
+    // 10. EXPORT 3 & 4: WORD (.docx) & PDF (.pdf) REDIRECTED REGISTERS
+    //     (ONLY OFFICES WITH ENTRIES & ONLY NON-EMPTY ROWS)
+    // =========================================================================
+    function getActiveRegisterOffices() {
+      const offices = MASTER_OFFICES[state.category];
+      const active = [];
+      offices.forEach((off, idx) => {
+        const articles = state.records[idx]?.articles || [];
+        if (articles.length > 0) {
+          active.push({ off, articles });
+        }
+      });
+      return active;
+    }
+
     async function downloadWordRegister() {
-      if (typeof window.docx === "undefined") {
-        showToast("Word generator library is still loading. Please try again.", "error");
-        return;
-      }
-
       try {
-        const officesWithEntries = MASTER_OFFICES[state.category]
-          .map((off, idx) => ({ off, logged: state.records[idx].articles || [] }))
-          .filter(entry => entry.logged.length > 0);
-
-        if (officesWithEntries.length === 0) {
-          showToast("No redirected articles logged yet to export.", "warn");
+        if (typeof window.docx === "undefined") {
+          showToast("Word export library is still loading. Please retry in a moment.", "error");
+          return;
+        }
+        const activeOffices = getActiveRegisterOffices();
+        if (activeOffices.length === 0) {
+          showToast("No redirected articles logged yet. Add entries in Redirected Register before exporting.", "warning");
           return;
         }
 
-        const {
-          Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell,
-          WidthType, AlignmentType, BorderStyle, VerticalAlign, PageBreak
-        } = window.docx;
-
-        const cellBorders = {
-          top: { style: BorderStyle.SINGLE, size: 6, color: "334155" },
-          bottom: { style: BorderStyle.SINGLE, size: 6, color: "334155" },
-          left: { style: BorderStyle.SINGLE, size: 6, color: "334155" },
-          right: { style: BorderStyle.SINGLE, size: 6, color: "334155" }
-        };
-
+        const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, AlignmentType, BorderStyle, PageBreak } = window.docx;
         const children = [];
 
-        officesWithEntries.forEach(({ off, logged }, idx) => {
-          if (idx > 0) {
+        const cellBorders = {
+          top: { style: BorderStyle.SINGLE, size: 6, color: "000000" },
+          bottom: { style: BorderStyle.SINGLE, size: 6, color: "000000" },
+          left: { style: BorderStyle.SINGLE, size: 6, color: "000000" },
+          right: { style: BorderStyle.SINGLE, size: 6, color: "000000" }
+        };
+
+        const colWidths = [700, 1950, 2950, 1850, 3350];
+
+        activeOffices.forEach(({ off, articles }, pageIdx) => {
+          if (pageIdx > 0) {
             children.push(new Paragraph({ children: [new PageBreak()] }));
           }
 
           children.push(
             new Paragraph({
               alignment: AlignmentType.CENTER,
-              spacing: { after: 40 },
-              children: [
-                new TextRun({ text: off.name.toUpperCase(), bold: true, size: 26, font: "Calibri" })
-              ]
+              spacing: { before: 0, after: 40 },
+              children: [new TextRun({ text: off.name.toUpperCase(), bold: true, size: 28, font: "Calibri" })]
             }),
             new Paragraph({
               alignment: AlignmentType.CENTER,
-              spacing: { after: 140 },
-              children: [
-                new TextRun({ text: off.pincode, bold: true, size: 24, font: "Calibri" })
-              ]
+              spacing: { before: 0, after: 140 },
+              children: [new TextRun({ text: off.pincode, bold: true, size: 24, font: "Calibri" })]
             })
           );
-          const colWidths = [700, 1950, 2950, 1850, 3350];
-          const headers = ["SL NO", "ARTICLE NO", "CORRECT DELIVERY OFFICE", "CORRECT PINCODE", "ADDRESS"];
 
-          const tableRows = [
-            new TableRow({
-              tableHeader: true,
-              height: { value: 380, rule: "atLeast" },
-              children: headers.map((hText, cIdx) =>
-                new TableCell({
-                  width: { size: colWidths[cIdx], type: WidthType.DXA },
-                  borders: cellBorders,
-                  shading: { fill: "E2E8F0" },
-                  verticalAlign: VerticalAlign.CENTER,
-                  children: [
-                    new Paragraph({
-                      alignment: AlignmentType.CENTER,
-                      children: [new TextRun({ text: hText, bold: true, size: 17, font: "Calibri" })]
-                    })
-                  ]
+          const headerTitles = ["SL NO", "ARTICLE NO", "CORRECT DELIVERY OFFICE", "CORRECT PINCODE", "ADDRESS"];
+          const headerRow = new TableRow({
+            tableHeader: true,
+            children: headerTitles.map((hText, cIdx) => new TableCell({
+              width: { size: colWidths[cIdx], type: WidthType.DXA },
+              borders: cellBorders,
+              shading: { fill: "D9E1F2" },
+              children: [
+                new Paragraph({
+                  alignment: AlignmentType.CENTER,
+                  spacing: { before: 40, after: 40 },
+                  children: [new TextRun({ text: hText, bold: true, size: 20, font: "Calibri" })]
                 })
-              )
-            })
-          ];
+              ]
+            }))
+          });
 
-          logged.forEach((item, r) => {
-            const rowVals = [
-              String(r + 1),
-              item.articleNo,
-              item.correctOffice,
-              item.correctPincode,
-              item.address
-            ];
-
-            tableRows.push(
-              new TableRow({
-                height: { value: 360, rule: "atLeast" },
-                children: rowVals.map((val, cIdx) =>
-                  new TableCell({
-                    width: { size: colWidths[cIdx], type: WidthType.DXA },
-                    borders: cellBorders,
-                    verticalAlign: VerticalAlign.CENTER,
-                    children: [
-                      new Paragraph({
-                        alignment: cIdx === 0 || cIdx === 3 ? AlignmentType.CENTER : AlignmentType.LEFT,
-                        children: [new TextRun({ text: val, size: 18, font: "Calibri" })]
-                      })
-                    ]
+          const dataRows = articles.map((item, rIdx) => {
+            const vals = [String(rIdx + 1), item.articleNo, item.correctOffice, item.correctPincode, item.address];
+            return new TableRow({
+              children: vals.map((val, cIdx) => new TableCell({
+                width: { size: colWidths[cIdx], type: WidthType.DXA },
+                borders: cellBorders,
+                children: [
+                  new Paragraph({
+                    alignment: (cIdx === 0 || cIdx === 3) ? AlignmentType.CENTER : AlignmentType.LEFT,
+                    spacing: { before: 40, after: 40 },
+                    children: [new TextRun({ text: String(val || ""), bold: cIdx === 1, size: 20, font: "Calibri" })]
                   })
-                )
-              })
-            );
+                ]
+              }))
+            });
           });
 
           children.push(
             new Table({
               width: { size: 10800, type: WidthType.DXA },
               columnWidths: colWidths,
-              rows: tableRows
+              rows: [headerRow, ...dataRows]
             })
           );
         });
 
-        const doc = new Document({
-          sections: [
-            {
-              properties: {
-                page: {
-                  margin: { top: 550, bottom: 550, left: 550, right: 550 }
-                }
-              },
-              children
-            }
-          ]
+        const wordDoc = new Document({
+          sections: [{
+            properties: {
+              page: {
+                margin: { top: 550, bottom: 550, left: 550, right: 550 }
+              }
+            },
+            children
+          }]
         });
 
-        const blob = await Packer.toBlob(doc);
+        const blob = await Packer.toBlob(wordDoc);
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
@@ -2602,45 +2424,41 @@
         a.click();
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
-        showToast(`Word Register (${officesWithEntries.length} page${officesWithEntries.length === 1 ? "" : "s"} .docx) downloaded.`, "success");
+        showToast(`Downloaded Word Register (${activeOffices.length} active office${activeOffices.length === 1 ? "" : "s"}).`, "success");
       } catch (err) {
-        console.error("Word export error:", err);
-        showToast("Failed to generate Word Register.", "error");
+        console.error(err);
+        showToast("Error generating Word Register: " + err.message, "error");
       }
     }
 
-    // 8D. PDF REGISTER EXPORT (.pdf — ONLY OFFICES WITH ENTRIES, NO EMPTY ROWS)
     function downloadPdfRegister() {
-      if (!window.jspdf || !window.jspdf.jsPDF) {
-        showToast("PDF library is still loading. Please try again.", "error");
-        return;
-      }
-
       try {
-        const officesWithEntries = MASTER_OFFICES[state.category]
-          .map((off, idx) => ({ off, logged: state.records[idx].articles || [] }))
-          .filter(entry => entry.logged.length > 0);
-
-        if (officesWithEntries.length === 0) {
-          showToast("No redirected articles logged yet to export.", "warn");
+        if (!window.jspdf || !window.jspdf.jsPDF) {
+          showToast("PDF library is still loading. Please retry in a moment.", "error");
+          return;
+        }
+        const activeOffices = getActiveRegisterOffices();
+        if (activeOffices.length === 0) {
+          showToast("No redirected articles logged yet. Add entries in Redirected Register before exporting.", "warning");
           return;
         }
 
         const { jsPDF } = window.jspdf;
         const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
 
-        officesWithEntries.forEach(({ off, logged }, idx) => {
-          if (idx > 0) doc.addPage();
+        activeOffices.forEach(({ off, articles }, pageIdx) => {
+          if (pageIdx > 0) doc.addPage();
 
           doc.setFont("helvetica", "bold");
           doc.setFontSize(14);
           doc.setTextColor(15, 23, 42);
-          doc.text(off.name.toUpperCase(), 105, 13, { align: "center" });
-          doc.setFontSize(12.5);
-          doc.text(off.pincode, 105, 19.5, { align: "center" });
+          doc.text(off.name.toUpperCase(), 105, 14, { align: "center" });
 
-          const rows = logged.map((item, r) => [
-            r + 1,
+          doc.setFontSize(12.5);
+          doc.text(off.pincode, 105, 20.5, { align: "center" });
+
+          const rows = articles.map((item, rIdx) => [
+            String(rIdx + 1),
             item.articleNo,
             item.correctOffice,
             item.correctPincode,
@@ -2648,407 +2466,357 @@
           ]);
 
           doc.autoTable({
-            startY: 23.5,
-            margin: { left: 8, right: 8 },
+            startY: 25,
+            margin: { left: 8, right: 8, bottom: 10 },
             head: [["SL NO", "ARTICLE NO", "CORRECT DELIVERY OFFICE", "CORRECT PINCODE", "ADDRESS"]],
             body: rows,
             theme: "grid",
-            styles: { fontSize: 9.5, cellPadding: 2, minCellHeight: 9.2, textColor: [30, 41, 59], valign: "middle" },
-            headStyles: { fillColor: [31, 56, 100], textColor: 255, fontStyle: "bold", halign: "center", fontSize: 8.5 },
+            styles: {
+              font: "helvetica",
+              fontSize: 9.5,
+              cellPadding: { top: 1.8, bottom: 1.8, left: 2, right: 2 },
+              textColor: [15, 23, 42],
+              lineColor: [0, 0, 0],
+              lineWidth: 0.25,
+              valign: "middle"
+            },
+            headStyles: {
+              fillColor: [217, 225, 242],
+              textColor: [0, 0, 0],
+              fontStyle: "bold",
+              fontSize: 8.5,
+              halign: "center"
+            },
             columnStyles: {
-              0: { halign: "center", cellWidth: 14 },
-              1: { cellWidth: 36 },
-              2: { cellWidth: 56 },
+              0: { halign: "center", cellWidth: 13 },
+              1: { halign: "left", fontStyle: "bold", cellWidth: 34 },
+              2: { halign: "left", cellWidth: 53 },
               3: { halign: "center", cellWidth: 32 },
-              4: { cellWidth: 56 }
+              4: { halign: "left", cellWidth: 62 }
             }
           });
         });
 
         doc.save(`${getFileBaseName("REDIRECTED_ARTICLES")}.pdf`);
-        showToast(`PDF Register (${officesWithEntries.length} page${officesWithEntries.length === 1 ? "" : "s"} .pdf) downloaded.`, "success");
+        showToast(`Downloaded PDF Register (${activeOffices.length} active office${activeOffices.length === 1 ? "" : "s"}).`, "success");
       } catch (err) {
-        console.error("PDF register export error:", err);
-        showToast("Failed to generate PDF Register.", "error");
+        console.error(err);
+        showToast("Error generating PDF Register: " + err.message, "error");
       }
     }
 
     // =========================================================================
-    // 9. INITIALIZATION & EVENT LISTENERS
+    // 11. JSON BACKUP / RESTORE, RESET & INITIALIZATION
     // =========================================================================
-    function initPortal() {
-      try {
-        const dateInput = document.getElementById("reportDate");
-        const unitSelect = document.getElementById("unitSelect");
-        const categorySelect = document.getElementById("categorySelect");
-        const resetBtn = document.getElementById("resetDayBtn");
-        const articleInput = document.getElementById("inputArticleNo");
-        const bagIdInput = document.getElementById("inputBagRemarks");
+    function downloadJsonBackup() {
+      const payload = {
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        dateISO: state.dateISO,
+        unit: state.unit,
+        category: state.category,
+        records: state.records,
+        customOffices: customOfficesCache
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${getFileBaseName("BACKUP")}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast("Downloaded full-day JSON backup.", "success");
+    }
 
-        setupBagOfficeAutocomplete();
-        setupSourceOfficeAutocomplete();
-        setupOfficeAutocomplete();
-
-        if (bagIdInput) {
-          const enforceBagIdFormat = () => {
-            const start = bagIdInput.selectionStart;
-            // Convert lowercase to uppercase and enforce AAA9999999999 (3 letters + 10 digits)
-            const raw = bagIdInput.value.toUpperCase().replace(/[^A-Z0-9]/g, "");
-            let formatted = "";
-            for (let i = 0; i < raw.length && formatted.length < 13; i++) {
-              const ch = raw[i];
-              const pos = formatted.length;
-              if (pos < 3) {
-                if (/[A-Z]/.test(ch)) formatted += ch;
-              } else {
-                if (/[0-9]/.test(ch)) formatted += ch;
-              }
-            }
-            bagIdInput.value = formatted;
-            if (typeof start === "number") {
-              const nextPos = Math.min(start, formatted.length);
-              bagIdInput.setSelectionRange(nextPos, nextPos);
-            }
-          };
-
-          bagIdInput.addEventListener("input", enforceBagIdFormat);
-          bagIdInput.addEventListener("change", enforceBagIdFormat);
-          bagIdInput.addEventListener("blur", enforceBagIdFormat);
-        }
-
-        if (articleInput) {
-          const enforceBarcodeFormat = () => {
-            const start = articleInput.selectionStart;
-            // Strip non-alphanumeric characters, convert lowercase to uppercase, and enforce AA999999999AA structure
-            const raw = articleInput.value.toUpperCase().replace(/[^A-Z0-9]/g, "");
-            let formatted = "";
-            for (let i = 0; i < raw.length && formatted.length < 13; i++) {
-              const ch = raw[i];
-              const pos = formatted.length;
-              if (pos < 2 || pos >= 11) {
-                if (/[A-Z]/.test(ch)) formatted += ch;
-              } else {
-                if (/[0-9]/.test(ch)) formatted += ch;
-              }
-            }
-            articleInput.value = formatted;
-            if (typeof start === "number") {
-              const nextPos = Math.min(start, formatted.length);
-              articleInput.setSelectionRange(nextPos, nextPos);
-            }
-          };
-
-          articleInput.addEventListener("input", enforceBarcodeFormat);
-          articleInput.addEventListener("change", enforceBarcodeFormat);
-          articleInput.addEventListener("blur", enforceBarcodeFormat);
-        }
-
-        if (dateInput) {
-          dateInput.value = state.dateISO;
-          dateInput.addEventListener("change", (e) => {
-            if (!e.target.value) return;
-            state.dateISO = e.target.value;
-            loadCurrentDataset();
-            renderAll();
-          });
-        }
-
-        if (unitSelect) {
-          unitSelect.value = state.unit;
-          unitSelect.addEventListener("change", (e) => {
-            state.unit = e.target.value;
-            loadCurrentDataset();
-            renderAll();
-          });
-        }
-
-        if (categorySelect) {
-          categorySelect.value = state.category;
-          categorySelect.addEventListener("change", (e) => {
-            state.category = e.target.value;
-            state.selectedOfficeIndex = 0;
-            loadCurrentDataset();
-            renderAll();
-          });
-        }
-
-        if (resetBtn) {
-          resetBtn.addEventListener("click", () => {
-            const label = `${state.unit === "ICH" ? "ICH TRICHY/2B" : "PH TRICHY/2B"} (${state.category}) on ${formatDisplayDate(state.dateISO)}`;
-            showConfirmDialog(
-              "Reset Current Day Data?",
-              `This will clear all entered counts, bag closures, and logged redirected articles for ${label}.`,
-              () => {
-                state.records = buildFreshDataset();
-                saveCurrentDataset();
-                renderAll();
-                showToast("Cleared data for the selected date and unit.", "info");
-              }
-            );
-          });
-        }
-
-        // JSON Backup & Restore Handlers
-        const exportJsonBtn = document.getElementById("exportJsonBtn");
-        if (exportJsonBtn) {
-          exportJsonBtn.addEventListener("click", () => {
-            try {
-              const payload = {
-                app: "ICH_PH_TRICHY_2B_AUDIT",
-                exportedAt: new Date().toISOString(),
-                dateISO: state.dateISO,
-                unit: state.unit,
-                category: state.category,
-                records: state.records,
-                customOffices: customOfficesCache
-              };
-              const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-              const url = URL.createObjectURL(blob);
-              const a = document.createElement("a");
-              a.href = url;
-              a.download = `${getFileBaseName("BACKUP")}.json`;
-              document.body.appendChild(a);
-              a.click();
-              document.body.removeChild(a);
-              URL.revokeObjectURL(url);
-              showToast("Full day JSON backup downloaded.", "success");
-            } catch (err) {
-              console.error("Backup export error:", err);
-              showToast("Failed to export JSON backup.", "error");
-            }
-          });
-        }
-
-        const importJsonInput = document.getElementById("importJsonInput");
-        if (importJsonInput) {
-          importJsonInput.addEventListener("change", (e) => {
-            const file = e.target.files?.[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = (ev) => {
-              try {
-                const parsed = JSON.parse(ev.target.result);
-                if (!parsed || !parsed.records) {
-                  showToast("Invalid backup file format.", "error");
-                  return;
-                }
-                if (parsed.dateISO) {
-                  state.dateISO = parsed.dateISO;
-                  if (dateInput) dateInput.value = state.dateISO;
-                }
-                if (parsed.unit && (parsed.unit === "ICH" || parsed.unit === "PH")) {
-                  state.unit = parsed.unit;
-                  if (unitSelect) unitSelect.value = state.unit;
-                }
-                if (parsed.category && (parsed.category === "SO" || parsed.category === "HO")) {
-                  state.category = parsed.category;
-                  if (categorySelect) categorySelect.value = state.category;
-                }
-                if (Array.isArray(parsed.customOffices)) {
-                  customOfficesCache = parsed.customOffices;
-                  if (window.cloudSync?.saveCustomOffices) {
-                    window.cloudSync.saveCustomOffices(customOfficesCache);
-                  }
-                }
-                applyParsedRecords(parsed.records);
-                saveCurrentDataset();
-                renderAll();
-                showToast(`Restored backup for ${formatDisplayDate(state.dateISO)} (${state.unit} ${state.category}).`, "success");
-              } catch (err) {
-                console.error("Backup restore error:", err);
-                showToast("Could not parse the selected JSON backup file.", "error");
-              } finally {
-                importJsonInput.value = "";
-              }
-            };
-            reader.readAsText(file);
-          });
-        }
-
-        // PWA Install Prompt Support
-        let deferredInstallPrompt = null;
-        const installAppBtn = document.getElementById("installAppBtn");
-        window.addEventListener("beforeinstallprompt", (e) => {
-          e.preventDefault();
-          deferredInstallPrompt = e;
-          if (installAppBtn) installAppBtn.classList.remove("hidden");
-        });
-        if (installAppBtn) {
-          installAppBtn.addEventListener("click", async () => {
-            if (!deferredInstallPrompt) return;
-            deferredInstallPrompt.prompt();
-            const choice = await deferredInstallPrompt.userChoice;
-            if (choice.outcome === "accepted") {
-              installAppBtn.classList.add("hidden");
-            }
-            deferredInstallPrompt = null;
-          });
-        }
-
-        // Dynamic Web App Manifest for Standalone Desktop / Mobile App Installation
+    function handleJsonRestore(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
         try {
-          const manifestObj = {
-            name: "ICH / PH Trichy 2B — Redirection & PIN Code Audit Portal",
-            short_name: "Trichy 2B Audit",
-            start_url: ".",
-            display: "standalone",
-            background_color: "#F1F5F9",
-            theme_color: "#1F3864",
-            icons: [
-              {
-                src: "https://placehold.co/192x192/1F3864/FFFFFF?text=2B",
-                sizes: "192x192",
-                type: "image/png"
-              },
-              {
-                src: "https://placehold.co/512x512/1F3864/FFFFFF?text=2B",
-                sizes: "512x512",
-                type: "image/png"
-              }
-            ]
-          };
-          const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: "application/manifest+json" });
-          const manifestLink = document.createElement("link");
-          manifestLink.rel = "manifest";
-          manifestLink.href = URL.createObjectURL(manifestBlob);
-          document.head.appendChild(manifestLink);
-        } catch (manifestErr) {
-          console.debug("Manifest registration skipped:", manifestErr);
+          const data = JSON.parse(ev.target.result);
+          if (!data || !data.records) {
+            showToast("Invalid backup JSON file.", "error");
+            return;
+          }
+          if (data.dateISO) {
+            state.dateISO = data.dateISO;
+            document.getElementById("reportDate").value = state.dateISO;
+          }
+          if (data.unit && (data.unit === "ICH" || data.unit === "PH")) {
+            state.unit = data.unit;
+            document.getElementById("unitSelect").value = state.unit;
+          }
+          if (data.category && (data.category === "SO" || data.category === "HO")) {
+            state.category = data.category;
+            document.getElementById("categorySelect").value = state.category;
+          }
+          if (Array.isArray(data.customOffices)) {
+            customOfficesCache = data.customOffices;
+          }
+          applyParsedRecords(data.records);
+          saveCurrentDataset();
+          renderAll();
+          showToast("Restored shift dataset from JSON backup.", "success");
+        } catch (err) {
+          showToast("Failed to parse JSON backup: " + err.message, "error");
+        } finally {
+          e.target.value = "";
         }
+      };
+      reader.readAsText(file);
+    }
 
-        loadCurrentDataset();
-        renderAll();
-      } catch (err) {
-        console.error("Portal initialization error:", err);
+    let deferredInstallPrompt = null;
+    window.addEventListener("beforeinstallprompt", e => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      const btn = document.getElementById("installAppBtn");
+      if (btn) {
+        btn.classList.remove("hidden");
+        btn.textContent = "Install App";
       }
+    });
+
+    window.addEventListener("appinstalled", () => {
+      deferredInstallPrompt = null;
+      const btn = document.getElementById("installAppBtn");
+      if (btn) btn.classList.add("hidden");
+      showToast("Trichy 2B Audit installed as a desktop app!", "success");
+    });
+
+    function initPortal() {
+      const dateInput = document.getElementById("reportDate");
+      const unitSelect = document.getElementById("unitSelect");
+      const categorySelect = document.getElementById("categorySelect");
+      const resetBtn = document.getElementById("resetDayBtn");
+      const exportJsonBtn = document.getElementById("exportJsonBtn");
+      const importJsonInput = document.getElementById("importJsonInput");
+      const installBtn = document.getElementById("installAppBtn");
+      const articleInput = document.getElementById("inputArticleNo");
+      const bagIdInput = document.getElementById("inputBagRemarks");
+
+      if (dateInput) {
+        dateInput.value = state.dateISO;
+        dateInput.addEventListener("change", () => {
+          state.dateISO = dateInput.value || getLocalTodayISO();
+          loadCurrentDataset();
+          renderAll();
+        });
+      }
+
+      if (unitSelect) {
+        unitSelect.value = state.unit;
+        unitSelect.addEventListener("change", () => {
+          state.unit = unitSelect.value;
+          loadCurrentDataset();
+          renderAll();
+        });
+      }
+
+      if (categorySelect) {
+        categorySelect.value = state.category;
+        categorySelect.addEventListener("change", () => {
+          state.category = categorySelect.value;
+          state.selectedOfficeIndex = 0;
+          loadCurrentDataset();
+          renderAll();
+        });
+      }
+
+      if (resetBtn) {
+        resetBtn.addEventListener("click", () => {
+          showConfirmModal(
+            "Reset Shift Data?",
+            `Clear all summary counts, redirected articles, and bag closures for ${formatDisplayDate(state.dateISO)} (${state.unit} - ${state.category})?`,
+            () => {
+              state.records = buildFreshDataset();
+              saveCurrentDataset();
+              renderAll();
+              showToast("Shift data cleared.", "info");
+            }
+          );
+        });
+      }
+
+      if (exportJsonBtn) exportJsonBtn.addEventListener("click", downloadJsonBackup);
+      if (importJsonInput) importJsonInput.addEventListener("change", handleJsonRestore);
+
+      if (installBtn) {
+        if (window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone) {
+          installBtn.classList.add("hidden");
+        }
+        installBtn.addEventListener("click", async () => {
+          if (deferredInstallPrompt) {
+            deferredInstallPrompt.prompt();
+            await deferredInstallPrompt.userChoice;
+            deferredInstallPrompt = null;
+            installBtn.classList.add("hidden");
+          } else {
+            showConfirmModal(
+              "Install Trichy 2B Audit on Office PC",
+              "1. In Chrome: Click the 3 dots (⋮) at top-right → 'Cast, save, and share' → 'Install page as app...' (or 'Create shortcut...' and tick 'Open as window').\n\n2. In Edge: Click the 3 dots (⋯) → 'Apps' → 'Install this site as an app'.",
+              null
+            );
+          }
+        });
+      }
+
+      if (articleInput) {
+        ["input", "change", "blur"].forEach(evt => {
+          articleInput.addEventListener(evt, () => enforceBarcodeFormat(articleInput));
+        });
+      }
+
+      if (bagIdInput) {
+        ["input", "change", "blur"].forEach(evt => {
+          bagIdInput.addEventListener(evt, () => enforceBagIdFormat(bagIdInput));
+        });
+      }
+
+      setupSourceOfficeSelector();
+      setupBagOfficeSelector();
+      setupOfficeAutocomplete();
+
+      loadCurrentDataset();
+      renderAll();
     }
 
     if (document.readyState === "loading") {
-      window.addEventListener("DOMContentLoaded", initPortal);
+      document.addEventListener("DOMContentLoaded", initPortal);
     } else {
       initPortal();
     }
   </script>
 
-  <!-- Cloud Persistence & Real-Time Multi-Device Sync Module -->
+  <!-- Firebase Modular SDK (Real-Time Multi-PC Cloud Sync) -->
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { initializeApp, getApps, deleteApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-    async function initCloudSync() {
+    const appId = typeof __app_id !== "undefined" ? __app_id : "trichy-2b-audit-portal";
+    let db = null;
+    let auth = null;
+    let unsubDataset = null;
+    let unsubOffices = null;
+    let isRemoteApplying = false;
+
+    function subscribeDataset(docKey) {
+      if (unsubDataset) {
+        unsubDataset();
+        unsubDataset = null;
+      }
+      if (!db || !auth || !auth.currentUser) return;
+
+      const docRef = doc(db, "artifacts", appId, "public", "data", "audit_datasets", docKey);
+      unsubDataset = onSnapshot(
+        docRef,
+        snap => {
+          if (snap.exists()) {
+            const data = snap.data();
+            if (data && data.records) {
+              isRemoteApplying = true;
+              applyParsedRecords(data.records);
+              renderAll();
+              isRemoteApplying = false;
+            }
+          }
+          updateSyncStatusUI("Cloud Synced", true);
+        },
+        err => {
+          console.error("Firestore dataset sync error:", err);
+          updateSyncStatusUI("Firestore Rules?", false);
+          showToast("Firestore permission denied. Check Firestore Rules in Firebase Console.", "error");
+        }
+      );
+    }
+
+    async function saveDataset(docKey, records) {
+      if (isRemoteApplying) return;
+      if (!db || !auth || !auth.currentUser) {
+        updateSyncStatusUI("Not Connected", false);
+        return;
+      }
       try {
-        if (typeof __firebase_config === "undefined") {
-          updateSyncStatusUI("In-Memory Session", false);
-          return;
+        const docRef = doc(db, "artifacts", appId, "public", "data", "audit_datasets", docKey);
+        await setDoc(docRef, {
+          records,
+          updatedAt: new Date().toISOString()
+        }, { merge: true });
+        updateSyncStatusUI("Cloud Synced", true);
+      } catch (err) {
+        console.error("Firestore save error:", err);
+        updateSyncStatusUI("Save Blocked", false);
+        showToast("Cloud save blocked: " + (err.code || err.message), "error");
+      }
+    }
+
+    async function saveCustomOffices(list) {
+      if (!db || !auth || !auth.currentUser) return;
+      try {
+        const docRef = doc(db, "artifacts", appId, "public", "data", "audit_meta", "custom_offices");
+        await setDoc(docRef, { list, updatedAt: new Date().toISOString() }, { merge: true });
+      } catch (err) {
+        console.error("Custom offices sync error:", err);
+      }
+    }
+
+    async function initCloud(configObj) {
+      if (!configObj || !configObj.apiKey) {
+        updateSyncStatusUI("Session Mode", false);
+        return;
+      }
+      updateSyncStatusUI("Connecting...", false);
+      try {
+        if (unsubDataset) { unsubDataset(); unsubDataset = null; }
+        if (unsubOffices) { unsubOffices(); unsubOffices = null; }
+        for (const existing of getApps()) {
+          await deleteApp(existing);
         }
 
-        const firebaseConfig = JSON.parse(__firebase_config);
-        const appId = typeof __app_id !== "undefined" ? __app_id : "default-app-id";
-        const app = initializeApp(firebaseConfig);
-        const auth = getAuth(app);
-        const db = getFirestore(app);
+        const app = initializeApp(configObj);
+        auth = getAuth(app);
+        db = getFirestore(app);
 
-        // Authenticate first before any Firestore operations
-        if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
-          await signInWithCustomToken(auth, __initial_auth_token);
+        const isUsingCustomProject = Boolean(window.__USER_FIREBASE_CONFIG__ && window.__USER_FIREBASE_CONFIG__.apiKey);
+        if (!isUsingCustomProject && typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
+          try {
+            await signInWithCustomToken(auth, __initial_auth_token);
+          } catch (tokenErr) {
+            await signInAnonymously(auth);
+          }
         } else {
           await signInAnonymously(auth);
         }
 
-        const user = auth.currentUser;
-        if (!user) {
-          updateSyncStatusUI("Session Mode", false);
-          return;
-        }
+        updateSyncStatusUI("Cloud Synced", true);
+        subscribeDataset(getStorageKey());
 
-        let currentUnsubscribe = null;
-        let isApplyingRemote = false;
-
-        // Subscribe to shared custom office directory
-        const customOfficesDocRef = doc(db, "artifacts", appId, "public", "data", "trichy_2b_directory", "custom_offices");
-        onSnapshot(
-          customOfficesDocRef,
-          (snap) => {
-            if (snap.exists() && Array.isArray(snap.data().items)) {
-              customOfficesCache = snap.data().items;
-            }
-          },
-          (err) => console.error("Custom directory sync error:", err)
-        );
-
-        window.cloudSync = {
-          subscribeDataset(datasetKey) {
-            if (!auth.currentUser) return;
-            if (currentUnsubscribe) {
-              currentUnsubscribe();
-              currentUnsubscribe = null;
-            }
-            updateSyncStatusUI("Syncing...", true);
-            const docRef = doc(db, "artifacts", appId, "public", "data", "trichy_2b_audits", datasetKey);
-            currentUnsubscribe = onSnapshot(
-              docRef,
-              (snap) => {
-                isApplyingRemote = true;
-                try {
-                  if (snap.exists() && snap.data().recordsJson) {
-                    const parsed = JSON.parse(snap.data().recordsJson);
-                    applyParsedRecords(parsed);
-                  } else {
-                    applyParsedRecords({});
-                  }
-                  renderAll();
-                  updateSyncStatusUI("Cloud Synced", true);
-                } catch (parseErr) {
-                  console.error("Snapshot parse error:", parseErr);
-                } finally {
-                  isApplyingRemote = false;
-                }
-              },
-              (err) => {
-                console.error("Dataset subscription error:", err);
-                updateSyncStatusUI("Sync Error", false);
-              }
-            );
-          },
-          async saveDataset(datasetKey, recordsObj) {
-            if (!auth.currentUser || isApplyingRemote) return;
-            try {
-              updateSyncStatusUI("Saving...", true);
-              const docRef = doc(db, "artifacts", appId, "public", "data", "trichy_2b_audits", datasetKey);
-              await setDoc(docRef, {
-                recordsJson: JSON.stringify(recordsObj),
-                updatedAt: new Date().toISOString(),
-                updatedBy: auth.currentUser.uid
-              });
-              updateSyncStatusUI("Cloud Synced", true);
-            } catch (err) {
-              console.error("Cloud save error:", err);
-              updateSyncStatusUI("Save Failed", false);
-            }
-          },
-          async saveCustomOffices(itemsList) {
-            if (!auth.currentUser) return;
-            try {
-              await setDoc(customOfficesDocRef, {
-                items: itemsList,
-                updatedAt: new Date().toISOString()
-              });
-            } catch (err) {
-              console.error("Custom offices save error:", err);
-            }
+        const metaRef = doc(db, "artifacts", appId, "public", "data", "audit_meta", "custom_offices");
+        unsubOffices = onSnapshot(metaRef, snap => {
+          if (snap.exists() && Array.isArray(snap.data().list)) {
+            customOfficesCache = snap.data().list;
           }
-        };
-
-        // Start live sync for the initially selected date/unit/category
-        window.cloudSync.subscribeDataset(getStorageKey());
+        }, () => {});
       } catch (err) {
-        console.error("Cloud initialization failed:", err);
-        updateSyncStatusUI("Session Mode", false);
+        console.error("Firebase init failed:", err);
+        const code = err.code || err.message || "Error";
+        updateSyncStatusUI("Auth Disabled?", false);
+        showToast("Firebase connection issue (" + code + "). Enable Anonymous Auth & Firestore Rules in Firebase Console.", "error");
       }
     }
 
-    initCloudSync();
+    window.cloudSync = {
+      subscribeDataset,
+      saveDataset,
+      saveCustomOffices,
+      reinitialize: initCloud
+    };
+
+    initCloud(getStoredFirebaseConfig());
   </script>
 </body>
 </html>
