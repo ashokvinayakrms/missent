@@ -92,10 +92,10 @@
   <!-- Top Header & Control Bar -->
   <header class="bg-navy-800 text-white shadow-md sticky top-0 z-30">
     <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3">
-      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
         <!-- Brand / Unit Title -->
         <div class="flex items-center justify-between">
-          <div class="flex items-center gap-2.5">
+          <div class="flex items-center gap-3">
             <div title="ICH / PH Trichy 2B Custom App Emblem" class="w-10 h-10 rounded-xl bg-gradient-to-br from-postred-600 to-postred-700 border-2 border-amber-400 flex flex-col items-center justify-center font-bold text-white shadow-sm shrink-0 leading-none">
               <svg class="w-4 h-2.5 text-amber-300 -mb-0.5" viewBox="0 0 24 12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M2 2l10 7 10-7" />
@@ -104,47 +104,47 @@
             </div>
             <div>
               <h1 class="text-base sm:text-lg font-bold tracking-tight leading-tight">ICH / PH TRICHY — 2B REDIRECTION AUDIT</h1>
-              <p class="text-[11px] sm:text-xs text-navy-100/90">RMS Trichy • Central Region (RO Trichy)</p>
+              <p class="text-xs text-navy-100/90">RMS Trichy • Central Region (RO Trichy)</p>
             </div>
           </div>
 
           <!-- Save Indicator (Mobile) -->
-          <span id="saveBadgeMobile" class="lg:hidden inline-flex items-center gap-1.5 text-[11px] font-medium bg-navy-900/70 text-emerald-300 px-2.5 py-1 rounded-full">
+          <span id="saveBadgeMobile" class="md:hidden inline-flex items-center gap-1.5 text-xs font-medium bg-navy-900/70 text-emerald-300 px-2.5 py-1 rounded-full">
             <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> <span id="syncTextMobile">Cloud Synced</span>
           </span>
         </div>
 
-        <!-- Controls: Date, Unit, Category, Backup/Restore, Reset -->
-        <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
-          <!-- Report Date -->
-          <div class="flex flex-col">
-            <label for="reportDate" class="text-[10px] uppercase tracking-wider text-navy-100/80 font-semibold mb-0.5">Report Date</label>
-            <input type="date" id="reportDate" class="bg-navy-900 border border-navy-700 text-white text-xs sm:text-sm rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-400" />
+        <!-- Global Controls: Row 1 (Date, Unit, Office Group) & Row 2 (Status & Action Buttons) -->
+        <div class="flex flex-col gap-2">
+          <!-- Row 1: Date, Unit, Category -->
+          <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
+            <!-- Report Date -->
+            <div class="flex flex-col">
+              <label for="reportDate" class="text-[10px] uppercase tracking-wider text-navy-100/80 font-semibold mb-0.5">Report Date</label>
+              <input type="date" id="reportDate" class="bg-navy-900 border border-navy-700 text-white text-xs sm:text-sm rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-400" />
+            </div>
+
+            <!-- Unit / Stream Selector -->
+            <div class="flex flex-col">
+              <label for="unitSelect" class="text-[10px] uppercase tracking-wider text-navy-100/80 font-semibold mb-0.5">Unit / Stream</label>
+              <select id="unitSelect" class="bg-navy-900 border border-navy-700 text-white text-xs sm:text-sm rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-400">
+                <option value="ICH">ICH TRICHY/2B (Speed Post)</option>
+                <option value="PH">PH TRICHY/2B (Parcel)</option>
+              </select>
+            </div>
+
+            <!-- Office Category Selector -->
+            <div class="flex flex-col col-span-2 sm:col-span-1">
+              <label for="categorySelect" class="text-[10px] uppercase tracking-wider text-navy-100/80 font-semibold mb-0.5">Office Group</label>
+              <select id="categorySelect" class="bg-navy-900 border border-navy-700 text-white text-xs sm:text-sm rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-400">
+                <option value="SO">26 Sub Offices (SO)</option>
+                <option value="HO">8 Head Offices (HO)</option>
+              </select>
+            </div>
           </div>
 
-          <!-- Unit / Stream Selector -->
-          <div class="flex flex-col">
-            <label for="unitSelect" class="text-[10px] uppercase tracking-wider text-navy-100/80 font-semibold mb-0.5">Unit / Stream</label>
-            <select id="unitSelect" class="bg-navy-900 border border-navy-700 text-white text-xs sm:text-sm rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-400">
-              <option value="ICH">ICH TRICHY/2B (Speed Post)</option>
-              <option value="PH">PH TRICHY/2B (Parcel)</option>
-            </select>
-          </div>
-
-          <!-- Office Category Selector -->
-          <div class="flex flex-col col-span-2 sm:col-span-1">
-            <label for="categorySelect" class="text-[10px] uppercase tracking-wider text-navy-100/80 font-semibold mb-0.5">Office Group</label>
-            <select id="categorySelect" class="bg-navy-900 border border-navy-700 text-white text-xs sm:text-sm rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-400">
-              <option value="SO">26 Sub Offices (SO)</option>
-              <option value="HO">8 Head Offices (HO)</option>
-            </select>
-          </div>
-
-          <!-- Status, Install, Backup/Restore & Reset -->
-          <div class="col-span-2 sm:col-span-1 flex flex-wrap items-end justify-between sm:justify-start gap-2 sm:pt-4">
-            <button id="cloudSetupTriggerBtn" type="button" onclick="openCloudConfigModal()" title="Cloud Sync Status & Configuration" class="inline-flex items-center gap-1.5 text-xs font-medium bg-navy-900/70 hover:bg-navy-700 text-emerald-300 px-2.5 py-1.5 rounded-lg border border-navy-700 transition">
-          <!-- Status, Backup/Restore & Reset -->
-          <div class="col-span-2 sm:col-span-1 flex flex-wrap items-end justify-between sm:justify-start gap-2 sm:pt-4">
+          <!-- Row 2: Status, App Logo, Backup/Restore & Reset -->
+          <div class="flex flex-wrap items-center gap-1.5">
             <button id="cloudSetupTriggerBtn" type="button" onclick="openCloudConfigModal()" title="Cloud Sync Status & Configuration" class="inline-flex items-center gap-1.5 text-xs font-medium bg-navy-900/70 hover:bg-navy-700 text-emerald-300 px-2.5 py-1.5 rounded-lg border border-navy-700 transition">
               <span id="syncStatusDot" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
               <span id="syncTextDesktop">Cloud Synced</span>
@@ -162,6 +162,26 @@
             <button id="resetDayBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-navy-900 hover:bg-postred-600 text-slate-200 hover:text-white border border-navy-700 transition">
               Reset Day
             </button>
+          </div>
+        </div>
+
+        <!-- India Post Official Logo in the Top-Right Open Space -->
+        <div title="India Post • Dak Sewa - Jan Sewa" class="flex items-center justify-center self-start md:self-center shrink-0">
+          <div class="bg-white rounded-xl px-2.5 py-1.5 shadow-md border-2 border-amber-400 flex items-center justify-center h-[74px] w-36 overflow-hidden">
+            <img src="./indiapostlogo.svg" alt="India Post - Dak Sewa Jan Sewa"
+              class="max-h-full max-w-full object-contain"
+              onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" />
+            <!-- Built-in Vector Fallback matching indiapostlogo.svg -->
+            <svg class="hidden w-full h-full" viewBox="0 0 360 220" xmlns="http://www.w3.org/2000/svg">
+              <text x="152" y="34" font-family="serif" font-weight="bold" font-size="30" fill="#C8191E" text-anchor="middle">भारतीय डाक</text>
+              <text x="152" y="56" font-family="serif" font-weight="bold" font-size="18" fill="#C8191E" text-anchor="middle">डाक सेवा-जन सेवा</text>
+              <rect x="52" y="64" width="204" height="106" fill="#C8191E" />
+              <path d="M4 96 Q75 98 112 135 Q138 158 182 128 Q250 82 346 28 L318 36 Q242 82 178 122 Q142 145 120 124 Q86 88 28 89 Z" fill="#FFDD00" />
+              <path d="M36 86 Q92 86 125 120 Q148 140 186 114 Q252 70 326 24 L302 32 Q240 72 182 108 Q150 130 131 112 Q100 80 56 81 Z" fill="#FFDD00" />
+              <path d="M68 78 Q112 78 138 106 Q156 123 190 100 Q248 62 302 22 L284 28 Q236 62 186 94 Q158 113 143 99 Q118 73 84 74 Z" fill="#FFDD00" />
+              <text x="195" y="198" font-family="Georgia, serif" font-weight="bold" font-size="28" fill="#C8191E" text-anchor="middle">India Post</text>
+              <text x="195" y="216" font-family="Georgia, serif" font-weight="bold" font-size="14.5" fill="#C8191E" text-anchor="middle">Dak Sewa-Jan Sewa</text>
+            </svg>
           </div>
         </div>
       </div>
