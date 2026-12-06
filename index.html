@@ -139,11 +139,11 @@
           <!-- Status, Install, Backup/Restore & Reset -->
           <div class="col-span-2 sm:col-span-1 flex flex-wrap items-end justify-between sm:justify-start gap-2 sm:pt-4">
             <button id="cloudSetupTriggerBtn" type="button" onclick="openCloudConfigModal()" title="Cloud Sync Status & Configuration" class="inline-flex items-center gap-1.5 text-xs font-medium bg-navy-900/70 hover:bg-navy-700 text-emerald-300 px-2.5 py-1.5 rounded-lg border border-navy-700 transition">
+          <!-- Status, Backup/Restore & Reset -->
+          <div class="col-span-2 sm:col-span-1 flex flex-wrap items-end justify-between sm:justify-start gap-2 sm:pt-4">
+            <button id="cloudSetupTriggerBtn" type="button" onclick="openCloudConfigModal()" title="Cloud Sync Status & Configuration" class="inline-flex items-center gap-1.5 text-xs font-medium bg-navy-900/70 hover:bg-navy-700 text-emerald-300 px-2.5 py-1.5 rounded-lg border border-navy-700 transition">
               <span id="syncStatusDot" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
               <span id="syncTextDesktop">Cloud Synced</span>
-            </button>
-            <button id="installAppBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white border border-blue-400/50 transition">
-              Install App
             </button>
             <button id="exportJsonBtn" type="button" title="Download full day JSON backup" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-navy-900 hover:bg-navy-700 text-slate-200 border border-navy-700 transition">
               Backup JSON
@@ -2520,24 +2520,6 @@
       reader.readAsText(file);
     }
 
-    let deferredInstallPrompt = null;
-    window.addEventListener("beforeinstallprompt", e => {
-      e.preventDefault();
-      deferredInstallPrompt = e;
-      const btn = document.getElementById("installAppBtn");
-      if (btn) {
-        btn.classList.remove("hidden");
-        btn.textContent = "Install App";
-      }
-    });
-
-    window.addEventListener("appinstalled", () => {
-      deferredInstallPrompt = null;
-      const btn = document.getElementById("installAppBtn");
-      if (btn) btn.classList.add("hidden");
-      showToast("Trichy 2B Audit installed as a desktop app!", "success");
-    });
-
     function initPortal() {
       const dateInput = document.getElementById("reportDate");
       const unitSelect = document.getElementById("unitSelect");
@@ -2545,7 +2527,6 @@
       const resetBtn = document.getElementById("resetDayBtn");
       const exportJsonBtn = document.getElementById("exportJsonBtn");
       const importJsonInput = document.getElementById("importJsonInput");
-      const installBtn = document.getElementById("installAppBtn");
       const articleInput = document.getElementById("inputArticleNo");
       const bagIdInput = document.getElementById("inputBagRemarks");
 
@@ -2594,26 +2575,6 @@
 
       if (exportJsonBtn) exportJsonBtn.addEventListener("click", downloadJsonBackup);
       if (importJsonInput) importJsonInput.addEventListener("change", handleJsonRestore);
-
-      if (installBtn) {
-        if (window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone) {
-          installBtn.classList.add("hidden");
-        }
-        installBtn.addEventListener("click", async () => {
-          if (deferredInstallPrompt) {
-            deferredInstallPrompt.prompt();
-            await deferredInstallPrompt.userChoice;
-            deferredInstallPrompt = null;
-            installBtn.classList.add("hidden");
-          } else {
-            showConfirmModal(
-              "Install Trichy 2B Audit on Office PC",
-              "1. In Chrome: Click the 3 dots (⋮) at top-right → 'Cast, save, and share' → 'Install page as app...' (or 'Create shortcut...' and tick 'Open as window').\n\n2. In Edge: Click the 3 dots (⋯) → 'Apps' → 'Install this site as an app'.",
-              null
-            );
-          }
-        });
-      }
 
       if (articleInput) {
         ["input", "change", "blur"].forEach(evt => {
