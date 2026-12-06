@@ -106,7 +106,7 @@
 
           <!-- Save Indicator (Mobile) -->
           <span id="saveBadgeMobile" class="lg:hidden inline-flex items-center gap-1.5 text-[11px] font-medium bg-navy-900/70 text-emerald-300 px-2.5 py-1 rounded-full">
-            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> <span id="syncTextMobile">Connecting...</span>
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> <span id="syncTextMobile">Cloud Synced</span>
           </span>
         </div>
 
@@ -138,9 +138,9 @@
 
           <!-- Status, Install, Backup/Restore & Reset -->
           <div class="col-span-2 sm:col-span-1 flex flex-wrap items-end justify-between sm:justify-start gap-2 sm:pt-4">
-            <button id="cloudSetupTriggerBtn" type="button" onclick="openCloudConfigModal()" title="Configure Cloud Sync for Multi-PC GitHub Pages" class="inline-flex items-center gap-1.5 text-xs font-medium bg-navy-900/70 hover:bg-navy-700 text-emerald-300 px-2.5 py-1.5 rounded-lg border border-navy-700 transition">
+            <button id="cloudSetupTriggerBtn" type="button" onclick="openCloudConfigModal()" title="Cloud Sync Status & Configuration" class="inline-flex items-center gap-1.5 text-xs font-medium bg-navy-900/70 hover:bg-navy-700 text-emerald-300 px-2.5 py-1.5 rounded-lg border border-navy-700 transition">
               <span id="syncStatusDot" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-              <span id="syncTextDesktop">Connecting...</span>
+              <span id="syncTextDesktop">Cloud Synced</span>
             </button>
             <button id="installAppBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white border border-blue-400/50 transition">
               Install App
@@ -262,10 +262,15 @@
       <!-- Report Banner Header -->
       <div class="bg-navy-50 border-b border-slate-200 px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <div>
-          <h2 id="reportBannerTitle" class="text-sm sm:text-base font-bold text-navy-900">
-            ICH TRICHY/2B - REDIRECTION REPORT FOR THE DATE 06.12.2026
-          </h2>
-          <p id="reportSubMeta" class="text-xs text-slate-500">26 Sub Offices (SO) • Speed Post Stream</p>
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 id="reportBannerTitle" class="text-sm sm:text-base font-bold text-navy-900">
+              ICH TRICHY/2B - REDIRECTION REPORT FOR THE DATE 06.12.2026
+            </h2>
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-navy-100 text-navy-800 border border-navy-200">
+              View Only • Auto-Calculated
+            </span>
+          </div>
+          <p id="reportSubMeta" class="text-xs text-slate-500">26 Sub Offices (SO) • Speed Post Stream • Calculated from Redirected &amp; Correctly Addressed Registers</p>
         </div>
 
         <!-- Quick KPI Strip -->
@@ -1265,40 +1270,29 @@
         const rec = state.records[idx] || { total: "", correct: "", wrong: "", articles: [], bagClosures: [] };
         const loggedCount = (rec.articles || []).length;
         const bagCount = (rec.bagClosures || []).length;
-        const tot = parseInt(rec.total, 10) || 0;
-        const wrg = parseInt(rec.wrong, 10) || 0;
+        const bagSum = (rec.bagClosures || []).reduce((acc, b) => acc + (parseInt(b.count, 10) || 0), 0);
+
+        const cor = bagCount > 0 ? bagSum : (parseInt(rec.correct, 10) || 0);
+        const wrg = loggedCount > 0 ? loggedCount : (parseInt(rec.wrong, 10) || 0);
+        const tot = (bagCount > 0 || loggedCount > 0) ? (cor + wrg) : (parseInt(rec.total, 10) || (cor + wrg));
         const pct = tot > 0 ? ((wrg / tot) * 100).toFixed(2) + "%" : "0.00%";
-        const hasMismatch = loggedCount > 0 && loggedCount !== wrg;
 
         const tr = document.createElement("tr");
         tr.className = idx % 2 === 0 ? "bg-white hover:bg-slate-50/90" : "bg-slate-50/60 hover:bg-slate-100/70";
         tr.innerHTML = `
-          <td class="py-2 px-2.5 text-center font-semibold text-slate-600 border-r border-slate-200">${off.sl}</td>
-          <td class="py-2 px-3 text-slate-700 border-r border-slate-200">${escapeHtml(off.division)}</td>
-          <td class="py-2 px-3 font-semibold text-slate-900 border-r border-slate-200">${escapeHtml(off.name)}</td>
-          <td class="py-2 px-2.5 text-center font-mono font-semibold text-navy-800 border-r border-slate-200">${off.pincode}</td>
-          <td class="py-1.5 px-2.5 text-center border-r border-slate-200">
-            <input type="number" min="0" inputmode="numeric" value="${escapeHtml(rec.total)}"
-              data-idx="${idx}" data-field="total" placeholder="0"
-              class="summary-num-input w-24 text-center font-semibold bg-white border border-slate-300 rounded-md px-2 py-1 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-navy-800" />
-          </td>
-          <td class="py-1.5 px-2.5 text-center border-r border-slate-200">
-            <input type="number" min="0" inputmode="numeric" value="${escapeHtml(rec.correct)}"
-              data-idx="${idx}" data-field="correct" placeholder="0"
-              class="summary-num-input w-24 text-center font-semibold text-emerald-800 bg-white border border-slate-300 rounded-md px-2 py-1 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
-          </td>
-          <td class="py-1.5 px-2.5 text-center border-r border-slate-200">
-            <input type="number" min="0" inputmode="numeric" value="${escapeHtml(rec.wrong)}"
-              data-idx="${idx}" data-field="wrong" placeholder="0"
-              class="summary-num-input w-24 text-center font-semibold text-postred-700 bg-white border border-slate-300 rounded-md px-2 py-1 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-postred-600" />
-          </td>
-          <td id="rowPct_${idx}" class="py-2 px-2.5 text-center font-mono font-semibold text-slate-700 border-r border-slate-200">${pct}</td>
-          <td class="py-1.5 px-2 text-center">
+          <td class="py-2.5 px-2.5 text-center font-semibold text-slate-600 border-r border-slate-200">${off.sl}</td>
+          <td class="py-2.5 px-3 text-slate-700 border-r border-slate-200">${escapeHtml(off.division)}</td>
+          <td class="py-2.5 px-3 font-semibold text-slate-900 border-r border-slate-200">${escapeHtml(off.name)}</td>
+          <td class="py-2.5 px-2.5 text-center font-mono font-semibold text-navy-800 border-r border-slate-200">${off.pincode}</td>
+          <td class="py-2.5 px-2.5 text-center font-mono font-bold text-slate-900 border-r border-slate-200 select-none">${tot}</td>
+          <td class="py-2.5 px-2.5 text-center font-mono font-bold text-emerald-800 border-r border-slate-200 select-none">${cor}</td>
+          <td class="py-2.5 px-2.5 text-center font-mono font-bold text-postred-700 border-r border-slate-200 select-none">${wrg}</td>
+          <td id="rowPct_${idx}" class="py-2.5 px-2.5 text-center font-mono font-semibold text-slate-700 border-r border-slate-200 select-none">${pct}</td>
+          <td class="py-2 px-2 text-center">
             <div class="inline-flex items-center justify-center gap-1">
               <button type="button" onclick="openOfficeRegister(${idx})" title="Log Redirected Articles"
                 class="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold ${loggedCount > 0 ? 'bg-navy-800 text-white hover:bg-navy-900' : 'bg-slate-100 text-slate-700 hover:bg-navy-100 hover:text-navy-900'} transition">
                 <span>${loggedCount > 0 ? `${loggedCount} Redir` : '+Redir'}</span>
-                ${hasMismatch ? '<span title="Logged articles differ from summary Redirected count" class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>' : ''}
               </button>
               <button type="button" onclick="openOfficeBags(${idx})" title="Log Closed Bags (Correctly Addressed)"
                 class="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold ${bagCount > 0 ? 'bg-emerald-700 text-white hover:bg-emerald-800' : 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border border-emerald-200'} transition">
@@ -1309,61 +1303,18 @@
         `;
         tbody.appendChild(tr);
       });
-
-      tbody.querySelectorAll(".summary-num-input").forEach(input => {
-        input.addEventListener("input", handleSummaryInputChange);
-      });
     }
 
-    function handleSummaryInputChange(e) {
-      const idx = parseInt(e.target.dataset.idx, 10);
-      const field = e.target.dataset.field;
-      const rawVal = e.target.value.trim();
-      const rec = state.records[idx];
+    function getComputedOfficeCounts(idx) {
+      const rec = state.records[idx] || { total: "", correct: "", wrong: "", articles: [], bagClosures: [] };
+      const loggedCount = (rec.articles || []).length;
+      const bagCount = (rec.bagClosures || []).length;
+      const bagSum = (rec.bagClosures || []).reduce((acc, b) => acc + (parseInt(b.count, 10) || 0), 0);
 
-      rec[field] = rawVal === "" ? "" : String(Math.max(0, parseInt(rawVal, 10) || 0));
-
-      const totNum = parseInt(rec.total, 10);
-      const corNum = parseInt(rec.correct, 10);
-      const wrgNum = parseInt(rec.wrong, 10);
-
-      if (field === "total" && !isNaN(totNum)) {
-        if (!isNaN(corNum) && totNum >= corNum) {
-          rec.wrong = String(totNum - corNum);
-        } else if (!isNaN(wrgNum) && totNum >= wrgNum) {
-          rec.correct = String(totNum - wrgNum);
-        }
-      } else if (field === "correct" && !isNaN(corNum)) {
-        if (!isNaN(totNum) && totNum >= corNum) {
-          rec.wrong = String(totNum - corNum);
-        } else if (!isNaN(wrgNum)) {
-          rec.total = String(corNum + wrgNum);
-        }
-      } else if (field === "wrong" && !isNaN(wrgNum)) {
-        if (!isNaN(totNum) && totNum >= wrgNum) {
-          rec.correct = String(totNum - wrgNum);
-        } else if (!isNaN(corNum)) {
-          rec.total = String(corNum + wrgNum);
-        }
-      }
-
-      const rowInputs = document.querySelectorAll(`.summary-num-input[data-idx="${idx}"]`);
-      rowInputs.forEach(inp => {
-        const f = inp.dataset.field;
-        if (inp !== e.target) {
-          inp.value = rec[f];
-        }
-      });
-
-      const finalTot = parseInt(rec.total, 10) || 0;
-      const finalWrg = parseInt(rec.wrong, 10) || 0;
-      const pctCell = document.getElementById(`rowPct_${idx}`);
-      if (pctCell) {
-        pctCell.textContent = finalTot > 0 ? ((finalWrg / finalTot) * 100).toFixed(2) + "%" : "0.00%";
-      }
-
-      saveCurrentDataset();
-      updateTotalsAndKPIs();
+      const cor = bagCount > 0 ? bagSum : (parseInt(rec.correct, 10) || 0);
+      const wrg = loggedCount > 0 ? loggedCount : (parseInt(rec.wrong, 10) || 0);
+      const tot = (bagCount > 0 || loggedCount > 0) ? (cor + wrg) : (parseInt(rec.total, 10) || (cor + wrg));
+      return { tot, cor, wrg, loggedCount, bagCount };
     }
 
     function updateTotalsAndKPIs() {
@@ -1375,12 +1326,12 @@
       let sumBags = 0;
 
       offices.forEach((_, idx) => {
-        const r = state.records[idx] || { total: "", correct: "", wrong: "", articles: [], bagClosures: [] };
-        sumRec += parseInt(r.total, 10) || 0;
-        sumCor += parseInt(r.correct, 10) || 0;
-        sumWrg += parseInt(r.wrong, 10) || 0;
-        sumLogged += (r.articles || []).length;
-        sumBags += (r.bagClosures || []).length;
+        const { tot, cor, wrg, loggedCount, bagCount } = getComputedOfficeCounts(idx);
+        sumRec += tot;
+        sumCor += cor;
+        sumWrg += wrg;
+        sumLogged += loggedCount;
+        sumBags += bagCount;
       });
 
       const overallPct = sumRec > 0 ? ((sumWrg / sumRec) * 100).toFixed(2) + "%" : "0.00%";
