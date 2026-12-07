@@ -112,6 +112,21 @@
     <button onclick="hideToast()" class="ml-auto text-white/80 hover:text-white font-bold">&times;</button>
   </div>
 
+  <!-- Reset Day: security code modal -->
+  <div id="resetCodeModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-5 border border-slate-200">
+      <h3 class="text-base font-bold text-slate-900 mb-1.5">Enter Code to Delete</h3>
+      <p class="text-sm text-slate-600 mb-3">Type the security code to clear this day's data. This cannot be undone.</p>
+      <input type="password" id="resetCodeInput" inputmode="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Security code"
+        class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-navy-800" />
+      <p id="resetCodeError" class="hidden mt-1.5 text-xs font-semibold text-postred-600">Wrong code. Nothing was deleted.</p>
+      <div class="flex justify-end gap-2.5 mt-4">
+        <button type="button" id="resetCodeCancelBtn" class="px-4 py-2 rounded-lg text-sm font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition">Cancel</button>
+        <button type="button" id="resetCodeOkBtn" class="px-4 py-2 rounded-lg text-sm font-medium bg-postred-600 hover:bg-postred-700 text-white transition">Delete</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Confirmation Modal (Replaces window.confirm) -->
   <div id="confirmModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-5 border border-slate-200">
@@ -175,10 +190,10 @@
 
           <!-- Row 2: Status, Backup/Restore & Reset -->
           <div class="flex flex-wrap items-center gap-1.5">
-            <button id="cloudSetupTriggerBtn" type="button" onclick="openCloudConfigModal()" title="Cloud Sync Status & Configuration" class="inline-flex items-center gap-1.5 text-xs font-medium bg-navy-900/70 hover:bg-navy-700 text-emerald-300 px-2.5 py-1.5 rounded-lg border border-navy-700 transition">
+            <div id="cloudSetupTriggerBtn" class="inline-flex items-center gap-1.5 text-xs font-medium bg-navy-900/70 text-emerald-300 px-2.5 py-1.5 rounded-lg border border-navy-700 select-none cursor-default">
               <span id="syncStatusDot" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
               <span id="syncTextDesktop">Cloud Synced</span>
-            </button>
+            </div>
             <button id="exportJsonBtn" type="button" title="Download full day JSON backup" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-navy-900 hover:bg-navy-700 text-slate-200 border border-navy-700 transition">
               Backup JSON
             </button>
@@ -1205,6 +1220,46 @@
           if (desktopEl.textContent === "Saved & Synced") desktopEl.textContent = "Cloud Synced";
         }, 1200);
       }
+    }
+
+    // Security code needed to clear a day's data (change the value between the quotes to set your own code)
+    const RESET_DAY_CODE = "alaguraja";
+
+    function askResetCode(onSuccess) {
+      const modal = document.getElementById("resetCodeModal");
+      const input = document.getElementById("resetCodeInput");
+      const err = document.getElementById("resetCodeError");
+      const okBtn = document.getElementById("resetCodeOkBtn");
+      const cancelBtn = document.getElementById("resetCodeCancelBtn");
+      if (!modal || !input) return;
+
+      input.value = "";
+      err.classList.add("hidden");
+      modal.classList.remove("hidden");
+      input.focus();
+
+      const close = () => {
+        modal.classList.add("hidden");
+        input.value = "";
+        okBtn.onclick = null;
+        cancelBtn.onclick = null;
+        input.onkeydown = null;
+      };
+      const submit = () => {
+        if (input.value.trim().toLowerCase() === RESET_DAY_CODE.toLowerCase()) {
+          close();
+          onSuccess();
+        } else {
+          err.classList.remove("hidden");
+          input.select();
+        }
+      };
+      okBtn.onclick = submit;
+      cancelBtn.onclick = () => { close(); showToast("Reset cancelled. Nothing was deleted.", "info"); };
+      input.onkeydown = e => {
+        if (e.key === "Enter") { e.preventDefault(); submit(); }
+        else if (e.key === "Escape") { cancelBtn.onclick(); }
+      };
     }
 
     function showConfirmModal(title, bodyText, onConfirm, okLabel) {
@@ -3106,10 +3161,12 @@
             "Reset Shift Data?",
             `Clear all summary counts, redirected articles, and bag closures for ${formatDisplayDate(state.dateISO)} (${state.unit} - ${state.category})?`,
             () => {
-              state.records = buildFreshDataset();
-              saveCurrentDataset();
-              renderAll();
-              showToast("Shift data cleared.", "info");
+              askResetCode(() => {
+                state.records = buildFreshDataset();
+                saveCurrentDataset();
+                renderAll();
+                showToast("Shift data cleared.", "info");
+              });
             }
           );
         });
