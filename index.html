@@ -112,6 +112,22 @@
     <button onclick="hideToast()" class="ml-auto text-white/80 hover:text-white font-bold">&times;</button>
   </div>
 
+  <!-- Barcode scanner (phone camera) -->
+  <div id="scanModal" class="fixed inset-0 z-[70] hidden bg-black flex flex-col" style="padding-top: env(safe-area-inset-top);">
+    <div class="flex items-center justify-between px-4 py-3 text-white">
+      <span id="scanTitle" class="text-sm font-semibold">Scan barcode</span>
+      <button type="button" id="scanCloseBtn" class="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-sm font-medium">Close</button>
+    </div>
+    <div class="relative flex-1 overflow-hidden">
+      <video id="scanVideo" class="absolute inset-0 w-full h-full object-cover" playsinline muted autoplay></video>
+      <div class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[88%] h-28 border-2 border-emerald-400 rounded-lg pointer-events-none"></div>
+    </div>
+    <div class="px-4 py-3 text-center text-white">
+      <p id="scanStatus" class="text-sm">Point the camera at the barcode</p>
+      <button type="button" id="scanTorchBtn" class="hidden mt-2 px-4 py-2 rounded-lg bg-white/15 hover:bg-white/25 text-sm font-medium">Turn flashlight on</button>
+    </div>
+  </div>
+
   <!-- Reset Day: security code modal -->
   <div id="resetCodeModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-5 border border-slate-200">
@@ -450,10 +466,13 @@
 
           <div class="lg:col-span-4">
             <label for="inputBagRemarks" class="block text-xs font-semibold text-slate-700 mb-1">BAG ID <span class="text-[10px] font-normal text-slate-500">(OPTIONAL)</span></label>
-            <input type="text" id="inputBagRemarks" maxlength="13" pattern="[A-Za-z]{3}[0-9]{10}"
-              title="Must be 3 alphabets followed by 10 digits (e.g. EBP0012345678)"
-              placeholder="e.g. EBP0012345678"
-              class="w-full uppercase font-mono bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-700" />
+            <div class="flex gap-2">
+              <input type="text" id="inputBagRemarks" maxlength="13" pattern="[A-Za-z]{3}[0-9]{10}"
+                title="Must be 3 alphabets followed by 10 digits (e.g. EBP0012345678)"
+                placeholder="e.g. EBP0012345678"
+                class="flex-1 min-w-0 uppercase font-mono bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-700" />
+              <button type="button" data-scan-btn onclick="startBarcodeScan('inputBagRemarks','bag')" class="hidden shrink-0 items-center gap-1.5 px-3 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold transition"><svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M11 8v8M15 8v8M18 8v8"/></svg> Scan</button>
+            </div>
           </div>
 
           <div class="lg:col-span-2">
@@ -552,10 +571,13 @@
         <form id="articleEntryForm" onsubmit="handleAddArticle(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
           <div class="lg:col-span-3">
             <label for="inputArticleNo" class="block text-xs font-semibold text-slate-700 mb-1">ARTICLE NO *</label>
-            <input type="text" id="inputArticleNo" required maxlength="13" pattern="[A-Za-z]{2}[0-9]{9}[A-Za-z]{2}"
-              title="Must be 2 alphabets, 9 digits, and 2 alphabets (e.g. JR687046747IN)"
-              placeholder="e.g. JR687046747IN"
-              class="w-full uppercase font-mono bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-navy-800" />
+            <div class="flex gap-2">
+              <input type="text" id="inputArticleNo" required maxlength="13" pattern="[A-Za-z]{2}[0-9]{9}[A-Za-z]{2}"
+                title="Must be 2 alphabets, 9 digits, and 2 alphabets (e.g. JR687046747IN)"
+                placeholder="e.g. JR687046747IN"
+                class="flex-1 min-w-0 uppercase font-mono bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-navy-800" />
+              <button type="button" data-scan-btn onclick="startBarcodeScan('inputArticleNo','article')" class="hidden shrink-0 items-center gap-1.5 px-3 rounded-lg bg-navy-800 hover:bg-navy-900 text-white text-xs font-semibold transition"><svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M11 8v8M15 8v8M18 8v8"/></svg> Scan</button>
+            </div>
             <p id="articleDupHint" class="hidden mt-1 text-[11px] font-semibold text-postred-600"></p>
           </div>
 
@@ -816,7 +838,7 @@
       { sl: 134, pincode: "621719", speedOffice: "ASAVEERANKUDIKADU SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "ASAVEERANKUDIKADU" },
       { sl: 135, pincode: "621729", speedOffice: "ARIYALUR CEMENT FACTORY SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "TANCEM ARIYALUR CEMENT" },
       { sl: 136, pincode: "621730", speedOffice: "CEMENT NAGAR DALAVOY SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "DALAVOY" },
-      { s1: 137, pincode: "621731", speedOffice: "REDDIPALAYAM SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "REDDIPALAYAM" },
+      { sl: 137, pincode: "621731", speedOffice: "REDDIPALAYAM SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "REDDIPALAYAM" },
       { sl: 138, pincode: "621801", speedOffice: "ANDIMADAM SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "ANDIMADAM" },
       { sl: 139, pincode: "621802", speedOffice: "JAYANKONDACHOLAPURAM SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "JAYANKONDAM" },
       { sl: 140, pincode: "621803", speedOffice: "KALLATHUR THANDALAI SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "KALLATHUR THANDALAI SILAMBUR" },
@@ -1222,6 +1244,117 @@
           if (desktopEl.textContent === "Saved & Synced") desktopEl.textContent = "Cloud Synced";
         }, 1200);
       }
+    }
+
+    // ---------- Camera barcode scanner (Chrome on Android) ----------
+    let scanStream = null;
+    let scanTimer = null;
+    let scanTorchOn = false;
+
+    function barcodeScanSupported() {
+      return Boolean(window.isSecureContext && navigator.mediaDevices && navigator.mediaDevices.getUserMedia && "BarcodeDetector" in window);
+    }
+
+    // Show the Scan buttons only where this browser can really scan
+    function setupBarcodeScanButtons() {
+      if (!barcodeScanSupported()) return;
+      document.querySelectorAll("[data-scan-btn]").forEach(btn => {
+        btn.classList.remove("hidden");
+        btn.classList.add("inline-flex");
+      });
+    }
+
+    function stopBarcodeScan() {
+      if (scanTimer) { clearInterval(scanTimer); scanTimer = null; }
+      if (scanStream) { scanStream.getTracks().forEach(t => t.stop()); scanStream = null; }
+      const video = document.getElementById("scanVideo");
+      if (video) video.srcObject = null;
+      const modal = document.getElementById("scanModal");
+      if (modal) modal.classList.add("hidden");
+      scanTorchOn = false;
+    }
+
+    async function startBarcodeScan(targetId, kind) {
+      if (!barcodeScanSupported()) {
+        showToast("Barcode scan needs Chrome on Android with a secure (https) link.", "error");
+        return;
+      }
+      const input = document.getElementById(targetId);
+      const modal = document.getElementById("scanModal");
+      const video = document.getElementById("scanVideo");
+      const status = document.getElementById("scanStatus");
+      const torchBtn = document.getElementById("scanTorchBtn");
+      const closeBtn = document.getElementById("scanCloseBtn");
+      if (!input || !modal || !video) return;
+
+      const pattern = kind === "bag" ? /^[A-Z]{3}[0-9]{10}$/ : /^[A-Z]{2}[0-9]{9}[A-Z]{2}$/;
+      document.getElementById("scanTitle").textContent = kind === "bag" ? "Scan Bag ID barcode" : "Scan article barcode";
+      status.textContent = "Starting camera...";
+      torchBtn.classList.add("hidden");
+      torchBtn.textContent = "Turn flashlight on";
+      modal.classList.remove("hidden");
+
+      try {
+        scanStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } },
+          audio: false
+        });
+      } catch (err) {
+        stopBarcodeScan();
+        showToast("Camera could not start. Please allow camera permission for this site.", "error");
+        return;
+      }
+
+      video.srcObject = scanStream;
+      try { await video.play(); } catch (e) { /* autoplay handled by attribute */ }
+
+      // Flashlight button (only if the phone offers it)
+      const track = scanStream.getVideoTracks()[0];
+      try {
+        const caps = track.getCapabilities ? track.getCapabilities() : {};
+        if (caps.torch) {
+          torchBtn.classList.remove("hidden");
+          torchBtn.onclick = async () => {
+            scanTorchOn = !scanTorchOn;
+            try { await track.applyConstraints({ advanced: [{ torch: scanTorchOn }] }); } catch (e) { scanTorchOn = !scanTorchOn; }
+            torchBtn.textContent = scanTorchOn ? "Turn flashlight off" : "Turn flashlight on";
+          };
+        }
+      } catch (e) { /* flashlight not available */ }
+
+      let detector;
+      try { detector = new BarcodeDetector(); } catch (e) {
+        stopBarcodeScan();
+        showToast("This phone cannot scan barcodes in the browser.", "error");
+        return;
+      }
+
+      closeBtn.onclick = () => stopBarcodeScan();
+      status.textContent = "Point the camera at the barcode";
+      let busy = false;
+      scanTimer = setInterval(async () => {
+        if (busy || !video.videoWidth) return;
+        busy = true;
+        try {
+          const codes = await detector.detect(video);
+          for (const c of codes) {
+            const raw = String(c.rawValue || "").replace(/\s+/g, "").toUpperCase();
+            if (pattern.test(raw)) {
+              stopBarcodeScan();
+              input.value = raw;
+              input.dispatchEvent(new Event("input", { bubbles: true }));
+              if (navigator.vibrate) navigator.vibrate(80);
+              showToast(`Scanned ${raw}`, "success");
+              const next = document.getElementById(kind === "bag" ? "inputBagCount" : "inputCorrectOffice");
+              if (next) next.focus();
+              return;
+            } else if (raw) {
+              status.textContent = `Read "${raw.slice(0, 24)}" - not a valid ${kind === "bag" ? "Bag ID" : "article number"}. Keep scanning...`;
+            }
+          }
+        } catch (e) { /* ignore a failed frame */ }
+        busy = false;
+      }, 250);
     }
 
     // Security code needed to clear a day's data (change the value between the quotes to set your own code)
@@ -3120,6 +3253,7 @@
     function initPortal() {
       applyCustomAppIcons();
       setupRegisterSearchAndDuplicateHint();
+      setupBarcodeScanButtons();
       const dateInput = document.getElementById("reportDate");
       const unitSelect = document.getElementById("unitSelect");
       const categorySelect = document.getElementById("categorySelect");
