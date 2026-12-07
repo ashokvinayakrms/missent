@@ -679,7 +679,7 @@
     };
 
     // Exact 212-Office Master Directory (8 HOs + 204 SOs) in ascending PIN code order
-    const MASTER_213_OFFICES = [
+    const MASTER_214_OFFICES = [
       { sl: 1, pincode: "612901", speedOffice: "GANGAIKONDACHOLAPURAM SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "G.K.PURAM GK PURAM PILLAIPALAIAM" },
       { sl: 2, pincode: "612902", speedOffice: "KODALIKARUPPUR SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "KODALIKARUPPUR" },
       { sl: 3, pincode: "612903", speedOffice: "MINSURUTTI SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "MEENSURUTTI" },
@@ -902,7 +902,7 @@
     // Returns the active 212-office directory for the selected stream ('ICH' Speed Post vs 'PH' Parcel)
     function getActiveUnitBaseDirectory() {
       const isParcel = state.unit === "PH";
-      return MASTER_213_OFFICES.map(item => {
+      return MASTER_214_OFFICES.map(item => {
         const activeOffice = (isParcel && item.parcelOffice ? item.parcelOffice : item.speedOffice).trim().toUpperCase();
         const combinedKeywords = `${item.speedOffice} ${item.parcelOffice || ""} ${item.keywords || ""}`.trim().toUpperCase();
         return {
