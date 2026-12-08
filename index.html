@@ -2190,6 +2190,37 @@
       }
     }
 
+    let bagOfficeMatches = [];
+    let bagOfficeActiveIdx = -1;
+
+    function updateBagOfficeHighlight() {
+      const listEl = document.getElementById("bagOfficeAutocompleteList");
+      if (!listEl) return;
+      const buttons = listEl.querySelectorAll(".bag-office-opt");
+      buttons.forEach((btn, i) => {
+        if (i === bagOfficeActiveIdx) {
+          btn.classList.add("bg-emerald-100", "ring-1", "ring-inset", "ring-emerald-500");
+          btn.scrollIntoView({ block: "nearest" });
+        } else {
+          btn.classList.remove("bg-emerald-100", "ring-1", "ring-inset", "ring-emerald-500");
+        }
+      });
+    }
+
+    function selectBagOfficeAndAdvance(officeIdx, moveFocus = true) {
+      const listEl = document.getElementById("bagOfficeAutocompleteList");
+      state.selectedOfficeIndex = officeIdx;
+      bagOfficeMatches = [];
+      bagOfficeActiveIdx = -1;
+      if (listEl) listEl.classList.add("hidden");
+      populateBagOfficeDropdown();
+      renderBagsView();
+      if (moveFocus) {
+        const nextInput = document.getElementById("inputBagCount");
+        if (nextInput) nextInput.focus();
+      }
+    }
+
     function renderBagOfficeAutocomplete(query = "") {
       const listEl = document.getElementById("bagOfficeAutocompleteList");
       if (!listEl) return;
@@ -2203,6 +2234,9 @@
           const hay = `${off.sl} ${off.name} ${off.pincode} ${off.division}`.toUpperCase();
           return hay.includes(q);
         });
+
+      bagOfficeMatches = matches;
+      bagOfficeActiveIdx = matches.length === 1 ? 0 : -1;
 
       if (matches.length === 0) {
         listEl.innerHTML = `<div class="px-3.5 py-2.5 text-xs text-slate-500">No matching office found.</div>`;
@@ -2225,14 +2259,12 @@
 
       listEl.querySelectorAll(".bag-office-opt").forEach(btn => {
         btn.addEventListener("click", () => {
-          state.selectedOfficeIndex = parseInt(btn.dataset.idx, 10);
-          listEl.classList.add("hidden");
-          populateBagOfficeDropdown();
-          renderBagsView();
+          selectBagOfficeAndAdvance(parseInt(btn.dataset.idx, 10), true);
         });
       });
 
       listEl.classList.remove("hidden");
+      updateBagOfficeHighlight();
     }
 
     function setupBagOfficeSelector() {
@@ -2248,6 +2280,39 @@
         renderBagOfficeAutocomplete("");
       });
       input.addEventListener("input", () => renderBagOfficeAutocomplete(input.value));
+
+      input.addEventListener("keydown", e => {
+        if (e.key === "ArrowDown") {
+          e.preventDefault();
+          if (listEl.classList.contains("hidden")) {
+            renderBagOfficeAutocomplete(input.value);
+          }
+          if (bagOfficeMatches.length > 0) {
+            bagOfficeActiveIdx = (bagOfficeActiveIdx + 1) % bagOfficeMatches.length;
+            updateBagOfficeHighlight();
+          }
+        } else if (e.key === "ArrowUp") {
+          e.preventDefault();
+          if (listEl.classList.contains("hidden")) {
+            renderBagOfficeAutocomplete(input.value);
+          }
+          if (bagOfficeMatches.length > 0) {
+            bagOfficeActiveIdx = (bagOfficeActiveIdx - 1 + bagOfficeMatches.length) % bagOfficeMatches.length;
+            updateBagOfficeHighlight();
+          }
+        } else if (e.key === "Enter") {
+          if (!listEl.classList.contains("hidden") && bagOfficeMatches.length > 0) {
+            e.preventDefault();
+            const chosenIdx = bagOfficeMatches.length === 1
+              ? 0
+              : (bagOfficeActiveIdx >= 0 ? bagOfficeActiveIdx : 0);
+            selectBagOfficeAndAdvance(bagOfficeMatches[chosenIdx].idx, true);
+          }
+        } else if (e.key === "Escape") {
+          listEl.classList.add("hidden");
+          populateBagOfficeDropdown();
+        }
+      });
 
       if (clearBtn) {
         clearBtn.addEventListener("click", () => {
