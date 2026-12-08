@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ICH / PH Trichy 2B — Redirection & PIN Code Audit Portal</title>
 
   <!-- Google Fonts: Inter -->
@@ -67,80 +67,14 @@
     input[type="number"] {
       -moz-appearance: textfield;
     }
-
-    /* ---------- Phone layout: tables become cards (screens under 640px) ---------- */
-    @media (max-width: 639px) {
-      /* stop iOS Safari zooming in when a field is tapped */
-      input:not([type="checkbox"]):not([type="file"]), select, textarea { font-size: 16px !important; }
-
-      table.mobile-cards { min-width: 0 !important; }
-      table.mobile-cards thead { display: none; }
-      table.mobile-cards,
-      table.mobile-cards tbody,
-      table.mobile-cards tfoot,
-      table.mobile-cards tr,
-      table.mobile-cards td { display: block; width: 100%; }
-      table.mobile-cards tbody tr { padding: 0.65rem 0.85rem; }
-      table.mobile-cards tfoot tr { padding: 0.65rem 0.85rem; }
-      table.mobile-cards td { border: 0 !important; }
-      table.mobile-cards td[data-label] {
-        display: flex; justify-content: space-between; align-items: center;
-        gap: 0.75rem; padding: 0.2rem 0 !important; text-align: right !important; width: auto;
-      }
-      table.mobile-cards td[data-label]::before {
-        content: attr(data-label); flex: none; text-align: left;
-        font-size: 11px; font-weight: 600; color: #64748b;
-        text-transform: uppercase; letter-spacing: 0.03em; font-family: Inter, sans-serif;
-      }
-      table.mobile-cards td:not([data-label]) { padding: 0.35rem 0 !important; }
-      table.mobile-cards td button, table.mobile-cards td label { min-height: 36px; padding-left: 0.85rem; padding-right: 0.85rem; }
-
-      /* Summary table: two stats per line */
-      table.mobile-cards-grid tbody tr,
-      table.mobile-cards-grid tfoot tr { display: grid; grid-template-columns: 1fr 1fr; column-gap: 1.25rem; }
-      table.mobile-cards-grid td.mc-full { grid-column: 1 / -1; }
-      table.mobile-cards td.mc-hide { display: none !important; }
-      table.mobile-cards td.mc-title { font-size: 15px; padding-bottom: 0.3rem !important; }
-    }
   </style>
 </head>
 <body class="bg-slate-100 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
 
   <!-- Toast Notification Banner (Replaces alert/confirm) -->
-  <div id="toastBanner" class="fixed bottom-4 left-4 right-4 sm:left-auto z-50 hidden max-w-md rounded-xl shadow-lg px-4 py-3 text-sm font-medium text-white transition-all duration-200 flex items-center gap-3">
+  <div id="toastBanner" class="fixed bottom-4 right-4 z-50 hidden max-w-md rounded-xl shadow-lg px-4 py-3 text-sm font-medium text-white transition-all duration-200 flex items-center gap-3">
     <span id="toastMessage"></span>
     <button onclick="hideToast()" class="ml-auto text-white/80 hover:text-white font-bold">&times;</button>
-  </div>
-
-  <!-- Barcode scanner (phone camera) -->
-  <div id="scanModal" class="fixed inset-0 z-[70] hidden bg-black flex flex-col" style="padding-top: env(safe-area-inset-top);">
-    <div class="flex items-center justify-between px-4 py-3 text-white">
-      <span id="scanTitle" class="text-sm font-semibold">Scan barcode</span>
-      <button type="button" id="scanCloseBtn" class="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-sm font-medium">Close</button>
-    </div>
-    <div class="relative flex-1 overflow-hidden">
-      <video id="scanVideo" class="absolute inset-0 w-full h-full object-cover" playsinline muted autoplay></video>
-      <div class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[88%] h-28 border-2 border-emerald-400 rounded-lg pointer-events-none"></div>
-    </div>
-    <div class="px-4 py-3 text-center text-white">
-      <p id="scanStatus" class="text-sm">Point the camera at the barcode</p>
-      <button type="button" id="scanTorchBtn" class="hidden mt-2 px-4 py-2 rounded-lg bg-white/15 hover:bg-white/25 text-sm font-medium">Turn flashlight on</button>
-    </div>
-  </div>
-
-  <!-- Reset Day: security code modal -->
-  <div id="resetCodeModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-5 border border-slate-200">
-      <h3 class="text-base font-bold text-slate-900 mb-1.5">Enter Code to Delete</h3>
-      <p class="text-sm text-slate-600 mb-3">Type the security code to clear this day's data. This cannot be undone.</p>
-      <input type="password" id="resetCodeInput" inputmode="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Security code"
-        class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-navy-800" />
-      <p id="resetCodeError" class="hidden mt-1.5 text-xs font-semibold text-postred-600">Wrong code. Nothing was deleted.</p>
-      <div class="flex justify-end gap-2.5 mt-4">
-        <button type="button" id="resetCodeCancelBtn" class="px-4 py-2 rounded-lg text-sm font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition">Cancel</button>
-        <button type="button" id="resetCodeOkBtn" class="px-4 py-2 rounded-lg text-sm font-medium bg-postred-600 hover:bg-postred-700 text-white transition">Delete</button>
-      </div>
-    </div>
   </div>
 
   <!-- Confirmation Modal (Replaces window.confirm) -->
@@ -156,7 +90,7 @@
   </div>
 
   <!-- Top Header & Control Bar -->
-  <header class="bg-navy-800 text-white shadow-md md:sticky md:top-0 z-30" style="padding-top: env(safe-area-inset-top);">
+  <header class="bg-navy-800 text-white shadow-md sticky top-0 z-30">
     <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3">
       <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
         <!-- Brand / Unit Title -->
@@ -173,6 +107,11 @@
               <p class="text-xs text-navy-100/90">RMS Trichy • Central Region (RO Trichy)</p>
             </div>
           </div>
+
+          <!-- Save Indicator (Mobile) -->
+          <span id="saveBadgeMobile" class="md:hidden inline-flex items-center gap-1.5 text-xs font-medium bg-navy-900/70 text-emerald-300 px-2.5 py-1 rounded-full">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> <span id="syncTextMobile">Cloud Synced</span>
+          </span>
         </div>
 
         <!-- Global Controls: Row 1 (Date, Unit, Office Group) & Row 2 (Status & Action Buttons) -->
@@ -180,13 +119,13 @@
           <!-- Row 1: Date, Unit, Category -->
           <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
             <!-- Report Date -->
-            <div class="flex flex-col col-span-2 sm:col-span-1">
+            <div class="flex flex-col">
               <label for="reportDate" class="text-[10px] uppercase tracking-wider text-navy-100/80 font-semibold mb-0.5">Report Date</label>
               <input type="date" id="reportDate" class="bg-navy-900 border border-navy-700 text-white text-xs sm:text-sm rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-400" />
             </div>
 
             <!-- Unit / Stream Selector -->
-            <div class="flex flex-col col-span-2 sm:col-span-1">
+            <div class="flex flex-col">
               <label for="unitSelect" class="text-[10px] uppercase tracking-wider text-navy-100/80 font-semibold mb-0.5">Unit / Stream</label>
               <select id="unitSelect" class="bg-navy-900 border border-navy-700 text-white text-xs sm:text-sm rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-400">
                 <option value="ICH">ICH TRICHY/2B (Speed Post)</option>
@@ -204,12 +143,17 @@
             </div>
           </div>
 
-          <!-- Row 2: Status, Backup/Restore & Reset -->
+          <!-- Row 2: Status, App Logo, Backup/Restore & Reset -->
           <div class="flex flex-wrap items-center gap-1.5">
-            <div id="cloudSetupTriggerBtn" class="inline-flex items-center gap-1.5 text-xs font-medium bg-navy-900/70 text-emerald-300 px-2.5 py-1.5 rounded-lg border border-navy-700 select-none cursor-default">
+            <button id="cloudSetupTriggerBtn" type="button" onclick="openCloudConfigModal()" title="Cloud Sync Status & Configuration" class="inline-flex items-center gap-1.5 text-xs font-medium bg-navy-900/70 hover:bg-navy-700 text-emerald-300 px-2.5 py-1.5 rounded-lg border border-navy-700 transition">
               <span id="syncStatusDot" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
               <span id="syncTextDesktop">Cloud Synced</span>
-            </div>
+          <!-- Row 2: Status, Backup/Restore & Reset -->
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button id="cloudSetupTriggerBtn" type="button" onclick="openCloudConfigModal()" title="Cloud Sync Status & Configuration" class="inline-flex items-center gap-1.5 text-xs font-medium bg-navy-900/70 hover:bg-navy-700 text-emerald-300 px-2.5 py-1.5 rounded-lg border border-navy-700 transition">
+              <span id="syncStatusDot" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+              <span id="syncTextDesktop">Cloud Synced</span>
+            </button>
             <button id="exportJsonBtn" type="button" title="Download full day JSON backup" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-navy-900 hover:bg-navy-700 text-slate-200 border border-navy-700 transition">
               Backup JSON
             </button>
@@ -374,7 +318,7 @@
 
       <!-- Responsive Summary Table -->
       <div class="overflow-x-auto">
-        <table class="mobile-cards mobile-cards-grid w-full text-left border-collapse min-w-[820px]">
+        <table class="w-full text-left border-collapse min-w-[820px]">
           <thead>
             <tr class="bg-navy-800 text-white text-[11px] uppercase tracking-wider">
               <th class="py-2.5 px-2.5 text-center w-12 border-r border-navy-700">SL</th>
@@ -393,12 +337,12 @@
           </tbody>
           <tfoot>
             <tr class="bg-navy-100/80 font-bold text-navy-900 text-xs sm:text-sm border-t-2 border-navy-800">
-              <td colspan="4" class="mc-full py-3 px-3 text-center tracking-wide border-r border-slate-300">TOTAL</td>
-              <td id="footTotalReceived" data-label="Received" class="py-3 px-2.5 text-center border-r border-slate-300">0</td>
-              <td id="footTotalCorrect" data-label="Correct" class="py-3 px-2.5 text-center text-emerald-800 border-r border-slate-300">0</td>
-              <td id="footTotalWrong" data-label="Redirected" class="py-3 px-2.5 text-center text-postred-700 border-r border-slate-300">0</td>
-              <td id="footTotalPct" data-label="% Wrong" class="py-3 px-2.5 text-center border-r border-slate-300">0.00%</td>
-              <td id="footTotalLogged" class="mc-full py-3 px-3 text-center text-xs text-slate-700">0 Logged</td>
+              <td colspan="4" class="py-3 px-3 text-center tracking-wide border-r border-slate-300">TOTAL</td>
+              <td id="footTotalReceived" class="py-3 px-2.5 text-center border-r border-slate-300">0</td>
+              <td id="footTotalCorrect" class="py-3 px-2.5 text-center text-emerald-800 border-r border-slate-300">0</td>
+              <td id="footTotalWrong" class="py-3 px-2.5 text-center text-postred-700 border-r border-slate-300">0</td>
+              <td id="footTotalPct" class="py-3 px-2.5 text-center border-r border-slate-300">0.00%</td>
+              <td id="footTotalLogged" class="py-3 px-3 text-center text-xs text-slate-700">0 Logged</td>
             </tr>
           </tfoot>
         </table>
@@ -465,18 +409,15 @@
           </div>
 
           <div class="lg:col-span-4">
-            <label for="inputBagRemarks" class="block text-xs font-semibold text-slate-700 mb-1">BAG ID <span class="text-[10px] font-normal text-slate-500">(OPTIONAL)</span></label>
-            <div class="flex gap-2">
-              <input type="text" id="inputBagRemarks" maxlength="13" pattern="[A-Za-z]{3}[0-9]{10}"
-                title="Must be 3 alphabets followed by 10 digits (e.g. EBP0012345678)"
-                placeholder="e.g. EBP0012345678"
-                class="flex-1 min-w-0 uppercase font-mono bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-700" />
-              <button type="button" data-scan-btn onclick="startBarcodeScan('inputBagRemarks','bag')" class="hidden shrink-0 items-center gap-1.5 px-3 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold transition"><svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M11 8v8M15 8v8M18 8v8"/></svg> Scan</button>
-            </div>
+            <label for="inputBagRemarks" class="block text-xs font-semibold text-slate-700 mb-1">BAG ID (3 LETTERS + 10 DIGITS) <span class="text-[10px] font-normal text-slate-500">(OPTIONAL)</span></label>
+            <input type="text" id="inputBagRemarks" maxlength="13" pattern="[A-Za-z]{3}[0-9]{10}"
+              title="Must be 3 alphabets followed by 10 digits (e.g. EBP0012345678)"
+              placeholder="e.g. EBP0012345678"
+              class="w-full uppercase font-mono bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-700" />
           </div>
 
           <div class="lg:col-span-2">
-            <button type="submit" onclick="handleAddBagClosure(event)" class="w-full py-2 px-3 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold shadow-xs transition">
+            <button type="submit" class="w-full py-2 px-3 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold shadow-xs transition">
               + Add Bag
             </button>
           </div>
@@ -485,7 +426,7 @@
 
       <!-- Logged Bag Closures Table for Selected Office -->
       <div class="bg-white rounded-xl shadow-xs border border-slate-200 overflow-hidden">
-        <div class="bg-emerald-50/70 border-b border-slate-200 px-4 py-2.5 flex flex-col items-start gap-1 sm:flex-row sm:items-center sm:justify-between">
+        <div class="bg-emerald-50/70 border-b border-slate-200 px-4 py-2.5 flex items-center justify-between">
           <div>
             <h3 id="bagTableHeading" class="text-sm font-bold text-navy-900">CHINTHAMANIPATTI S.O — 621301</h3>
           </div>
@@ -493,7 +434,7 @@
         </div>
 
         <div class="overflow-x-auto">
-          <table class="mobile-cards w-full text-left border-collapse min-w-[560px]">
+          <table class="w-full text-left border-collapse min-w-[560px]">
             <thead>
               <tr class="bg-emerald-800 text-white text-[11px] uppercase tracking-wider">
                 <th class="py-2.5 px-3 text-center w-20 border-r border-emerald-700">BAG SL</th>
@@ -509,7 +450,7 @@
             <tfoot>
               <tr class="bg-emerald-50 font-bold text-emerald-950 text-xs sm:text-sm border-t-2 border-emerald-800">
                 <td colspan="2" class="py-2.5 px-3 text-center border-r border-slate-300">TOTAL CORRECTLY ADDRESSED</td>
-                <td id="bagTableTotalCell" data-label="Articles" class="py-2.5 px-3 text-center font-mono text-base border-r border-slate-300">0</td>
+                <td id="bagTableTotalCell" class="py-2.5 px-3 text-center font-mono text-base border-r border-slate-300">0</td>
                 <td colspan="2" class="py-2.5 px-3 text-xs font-normal text-slate-600">Auto-synced with Consolidated Summary & Total Received</td>
               </tr>
             </tfoot>
@@ -571,14 +512,10 @@
         <form id="articleEntryForm" onsubmit="handleAddArticle(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
           <div class="lg:col-span-3">
             <label for="inputArticleNo" class="block text-xs font-semibold text-slate-700 mb-1">ARTICLE NO *</label>
-            <div class="flex gap-2">
-              <input type="text" id="inputArticleNo" required maxlength="13" pattern="[A-Za-z]{2}[0-9]{9}[A-Za-z]{2}"
-                title="Must be 2 alphabets, 9 digits, and 2 alphabets (e.g. JR687046747IN)"
-                placeholder="e.g. JR687046747IN"
-                class="flex-1 min-w-0 uppercase font-mono bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-navy-800" />
-              <button type="button" data-scan-btn onclick="startBarcodeScan('inputArticleNo','article')" class="hidden shrink-0 items-center gap-1.5 px-3 rounded-lg bg-navy-800 hover:bg-navy-900 text-white text-xs font-semibold transition"><svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M11 8v8M15 8v8M18 8v8"/></svg> Scan</button>
-            </div>
-            <p id="articleDupHint" class="hidden mt-1 text-[11px] font-semibold text-postred-600"></p>
+            <input type="text" id="inputArticleNo" required maxlength="13" pattern="[A-Za-z]{2}[0-9]{9}[A-Za-z]{2}"
+              title="Must be 2 alphabets, 9 digits, and 2 alphabets (e.g. JR687046747IN)"
+              placeholder="e.g. JR687046747IN"
+              class="w-full uppercase font-mono bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-navy-800" />
           </div>
 
           <div class="lg:col-span-3 relative" id="correctOfficeWrapper">
@@ -606,7 +543,7 @@
           </div>
 
           <div class="lg:col-span-1">
-            <button type="submit" onclick="handleAddArticle(event)" class="w-full py-2 px-3 rounded-lg bg-navy-800 hover:bg-navy-900 text-white text-sm font-semibold shadow-xs transition">
+            <button type="submit" class="w-full py-2 px-3 rounded-lg bg-navy-800 hover:bg-navy-900 text-white text-sm font-semibold shadow-xs transition">
               + Add
             </button>
           </div>
@@ -615,27 +552,15 @@
 
       <!-- Logged Articles Table for Selected Office -->
       <div class="bg-white rounded-xl shadow-xs border border-slate-200 overflow-hidden">
-        <div class="bg-navy-50 border-b border-slate-200 px-4 py-2.5 flex flex-col items-start gap-1 sm:flex-row sm:items-center sm:justify-between">
+        <div class="bg-navy-50 border-b border-slate-200 px-4 py-2.5 flex items-center justify-between">
           <div>
             <h3 id="registerTableHeading" class="text-sm font-bold text-navy-900">CHINTHAMANIPATTI S.O — 621301</h3>
           </div>
           <span class="text-xs text-slate-500">Rows 1–25 printed per page in Word/PDF Register</span>
         </div>
 
-        <!-- Search / Filter -->
-        <div class="px-4 py-2.5 border-b border-slate-200 flex flex-wrap items-center gap-x-3 gap-y-2 bg-white">
-          <input type="search" id="registerSearchInput" autocomplete="off" placeholder="Search this register..."
-            class="flex-1 min-w-[200px] bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-navy-800" />
-          <label class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 cursor-pointer select-none">
-            <input type="checkbox" id="registerSearchAll" class="rounded border-slate-300" />
-            Search all offices
-          </label>
-          <button type="button" id="registerSearchClear" class="hidden px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">Clear</button>
-          <span id="registerSearchCount" class="text-xs text-slate-500"></span>
-        </div>
-
         <div class="overflow-x-auto">
-          <table class="mobile-cards w-full text-left border-collapse min-w-[640px]">
+          <table class="w-full text-left border-collapse min-w-[640px]">
             <thead>
               <tr class="bg-navy-800 text-white text-[11px] uppercase tracking-wider">
                 <th class="py-2.5 px-3 text-center w-16 border-r border-navy-700">SL NO</th>
@@ -701,7 +626,7 @@
     };
 
     // Exact 212-Office Master Directory (8 HOs + 204 SOs) in ascending PIN code order
-    const MASTER_214_OFFICES = [
+    const MASTER_212_OFFICES = [
       { sl: 1, pincode: "612901", speedOffice: "GANGAIKONDACHOLAPURAM SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "G.K.PURAM GK PURAM PILLAIPALAIAM" },
       { sl: 2, pincode: "612902", speedOffice: "KODALIKARUPPUR SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "KODALIKARUPPUR" },
       { sl: 3, pincode: "612903", speedOffice: "MINSURUTTI SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "MEENSURUTTI" },
@@ -820,7 +745,7 @@
       { sl: 116, pincode: "621701", speedOffice: "AMBAPUR SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "AMBAPUR" },
       { sl: 117, pincode: "621702", speedOffice: "ANBIL SO", division: "Tiruchirappalli", type: "SO", keywords: "ANBIL" },
       { sl: 118, pincode: "621703", speedOffice: "ANGARAI SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "ANGARAI MARUDHUR" },
-      { sl: 119, pincode: "621704", speedOffice: "ARIYALUR MDG SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "ARIYALUR MDG ARIYALUR HO KAYARLABATH OTTAKOVIL VARANAVASI" },
+      { sl: 119, pincode: "621704", speedOffice: "ARIYALUR MDG SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "ARIYALUR MDG ARIYALUR HO KAYARLABATH OTTAKOVIL REDDIPALAYAM VARANAVASI" },
       { sl: 120, pincode: "621705", speedOffice: "KALLANKURICHI SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "KALLANKURICHI" },
       { sl: 121, pincode: "621706", speedOffice: "KATTUR PUVALUR SO", division: "Tiruchirappalli", type: "SO", keywords: "KATTUR PUVALUR SIRUGANUR" },
       { sl: 122, pincode: "621707", speedOffice: "KILAPALUVUR SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "KILAPALUVUR KEELAPALUR" },
@@ -838,84 +763,82 @@
       { sl: 134, pincode: "621719", speedOffice: "ASAVEERANKUDIKADU SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "ASAVEERANKUDIKADU" },
       { sl: 135, pincode: "621729", speedOffice: "ARIYALUR CEMENT FACTORY SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "TANCEM ARIYALUR CEMENT" },
       { sl: 136, pincode: "621730", speedOffice: "CEMENT NAGAR DALAVOY SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "DALAVOY" },
-      { sl: 137, pincode: "621731", speedOffice: "REDDIPALAYAM SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "REDDIPALAYAM" },
-      { sl: 138, pincode: "621801", speedOffice: "ANDIMADAM SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "ANDIMADAM" },
-      { sl: 139, pincode: "621802", speedOffice: "JAYANKONDACHOLAPURAM SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "JAYANKONDAM" },
-      { sl: 140, pincode: "621803", speedOffice: "KALLATHUR THANDALAI SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "KALLATHUR THANDALAI SILAMBUR" },
-      { sl: 141, pincode: "621804", speedOffice: "UDAYARPALAYAM SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "UDAYARPALAYAM IRUMBULIKURICHI" },
-      { sl: 142, pincode: "621805", speedOffice: "VARADARAJAMPETTAI SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "VARADARAJAMPETTAI" },
-      { sl: 143, pincode: "621806", speedOffice: "VARIYANKAVAL SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "VARIYANKAVAL" },
-      { sl: 144, pincode: "621851", speedOffice: "THIRUMAZHAPADI SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "THIRUMAZHAPADI" },
-      { sl: 145, pincode: "622001", speedOffice: "PUDUKKOTTAI HO", division: "Pudukkottai", type: "HO", keywords: "PUDUKKOTTAI HO" },
-      { sl: 146, pincode: "622002", speedOffice: "TIRUGOKARNAM SO", division: "Pudukkottai", type: "SO", keywords: "TIRUGOKARNAM RENGAMMAL CHATRAM" },
-      { sl: 147, pincode: "622003", speedOffice: "RAJAGOPALAPURAM SO", division: "Pudukkottai", type: "SO", keywords: "RAJAGOPALAPURAM" },
-      { sl: 148, pincode: "622004", speedOffice: "PUDUKKOTTAI INDUSTRIAL ESTATE SO", division: "Pudukkottai", type: "SO", keywords: "PUDUKKOTTAI INDUSTRIAL ESTATE MACHUVADI" },
-      { sl: 149, pincode: "622005", speedOffice: "PUDUKKOTTAI COLLECTORATE SO", division: "Pudukkottai", type: "SO", keywords: "COLLECTORATE PUDUKKOTTAI" },
-      { sl: 150, pincode: "622101", speedOffice: "ANNAVASAL SO", division: "Pudukkottai", type: "SO", keywords: "ANNAVASAL" },
-      { sl: 151, pincode: "622102", speedOffice: "ILLUPPUR SO", division: "Pudukkottai", type: "SO", keywords: "ILLUPUR PAKKUDI" },
-      { sl: 152, pincode: "622103", speedOffice: "MUCKANAMALAIPATTI SO", division: "Pudukkottai", type: "SO", keywords: "MUCKANAMALAIPATTI" },
-      { sl: 153, pincode: "622104", speedOffice: "VAYALOGAM SO", division: "Pudukkottai", type: "SO", keywords: "VAYALOGAM KUDUMIYANMALAI" },
-      { sl: 154, pincode: "622201", speedOffice: "ARIMALAM SO", division: "Pudukkottai", type: "SO", keywords: "ARIMALAM PALAIUR RAYAVARAM" },
-      { sl: 155, pincode: "622202", speedOffice: "KILANILAI SO", division: "Pudukkottai", type: "SO", keywords: "KILANILAI KANADUKATHAN" },
-      { sl: 156, pincode: "622203", speedOffice: "PERUNGALUR SO", division: "Pudukkottai", type: "SO", keywords: "PERUNGALUR" },
-      { sl: 157, pincode: "622204", speedOffice: "YEMBAL SO", division: "Pudukkottai", type: "SO", keywords: "YEMBAL ONANGUDI" },
-      { sl: 158, pincode: "622209", speedOffice: "KILANILAIKOTTAI SO", division: "Pudukkottai", type: "SO", keywords: "KILANILAIKOTTAI KALLUR" },
-      { sl: 159, pincode: "622301", speedOffice: "ALANGUDI SO", division: "Pudukkottai", type: "SO", keywords: "ALANGUDI MALAIYUR" },
-      { sl: 160, pincode: "622302", speedOffice: "KARAMBAKUDI SO", division: "Pudukkottai", type: "SO", keywords: "KARAMBAKUDI" },
-      { sl: 161, pincode: "622303", speedOffice: "TIRUVARANKULAM SO", division: "Pudukkottai", type: "SO", keywords: "TIRUVARANKULAM VALLATHIRAKOTTAI" },
-      { sl: 162, pincode: "622304", speedOffice: "VADAKADU SO", division: "Pudukkottai", type: "SO", keywords: "VADAKADU" },
-      { sl: 163, pincode: "622401", speedOffice: "KOPPANAPATTI SO", division: "Pudukkottai", type: "SO", keywords: "KOPPANAPATTI SEMBOODI" },
-      { sl: 164, pincode: "622402", speedOffice: "KULIPIRAI SO", division: "Pudukkottai", type: "SO", keywords: "KULIPIRAI SEVALUR" },
-      { sl: 165, pincode: "622403", speedOffice: "MELASIVAPURI SO", division: "Pudukkottai", type: "SO", keywords: "MELASIVAPURI ALAVAYAL" },
-      { sl: 166, pincode: "622404", speedOffice: "NACHANDUPATTI SO", division: "Pudukkottai", type: "SO", keywords: "NACHANDUPATTI" },
-      { sl: 167, pincode: "622407", speedOffice: "PONNAMARAVATHI SO", division: "Pudukkottai", type: "SO", keywords: "PONNAMARAVATHI" },
-      { sl: 168, pincode: "622409", speedOffice: "RANGIEM SO", division: "Pudukkottai", type: "SO", keywords: "RANGIEM" },
-      { sl: 169, pincode: "622411", speedOffice: "VALAYAPATTI SO (PUDUKKOTTAI)", division: "Pudukkottai", type: "SO", keywords: "VALAYAPATTI" },
-      { sl: 170, pincode: "622412", speedOffice: "VIRACHILAI SO", division: "Pudukkottai", type: "SO", keywords: "VIRACHILAI" },
-      { sl: 171, pincode: "622422", speedOffice: "SIVAPURAM SO", division: "Pudukkottai", type: "SO", keywords: "SIVAPURAM" },
-      { sl: 172, pincode: "622501", speedOffice: "CAUVERY NAGAR SO", division: "Pudukkottai", type: "SO", keywords: "ROCKFORT GARDEN CITY THODAIYUR" },
-      { sl: 173, pincode: "622502", speedOffice: "KEERANUR SO", division: "Pudukkottai", type: "SO", keywords: "SIVAKAMIPURAM METTUPATTY" },
-      { sl: 174, pincode: "622503", speedOffice: "KONAPET SO", division: "Pudukkottai", type: "SO", keywords: "KONAPET" },
-      { sl: 175, pincode: "622504", speedOffice: "KULATHUR SO (PUDUKKOTTAI)", division: "Pudukkottai", type: "SO", keywords: "KULATHUR SO" },
-      { sl: 176, pincode: "622505", speedOffice: "RAMACHANDRAPURAM SO", division: "Pudukkottai", type: "SO", keywords: "RAMACHANDRAPURAM KADIAPATTI" },
-      { sl: 177, pincode: "622506", speedOffice: "RAYAVARAM SO", division: "Pudukkottai", type: "SO", keywords: "RAYAVARAM" },
-      { sl: 178, pincode: "622507", speedOffice: "TIRUMAYAM SO", division: "Pudukkottai", type: "SO", keywords: "THIRUMAYAM" },
-      { sl: 179, pincode: "622515", speedOffice: "MATHUR IND ESTATE SO", division: "Pudukkottai", type: "SO", keywords: "AVOOR KALIMANGALAM MANDAIYUR MATHUR INDUSTRIAL ESTATE" },
-      { sl: 180, pincode: "639001", speedOffice: "KARUR HO", division: "Karur", type: "HO", keywords: "KARUR HO" },
-      { sl: 181, pincode: "639002", speedOffice: "SENGUNTHAPURAM SO", division: "Karur", type: "SO", keywords: "SENGUNTHAPURAM" },
-      { sl: 182, pincode: "639003", speedOffice: "TIRUMANILAIYUR SO", division: "Karur", type: "SO", keywords: "TIRUMANILAIYUR" },
-      { sl: 183, pincode: "639004", speedOffice: "PASUPATHIPALAYAM SO", division: "Karur", type: "SO", keywords: "PASUPATHIPALAYAM" },
-      { sl: 184, pincode: "639005", speedOffice: "THANTHONIMALAI SO", division: "Karur", type: "SO", keywords: "THANTHONIMALAI" },
-      { sl: 185, pincode: "639006", speedOffice: "VENGAMEDU SO", division: "Karur", type: "SO", keywords: "VENGAMEDU" },
-      { sl: 186, pincode: "639007", speedOffice: "KARUR COLLECTORATE SO", division: "Karur", type: "SO", keywords: "KARUR COLLECTORATE" },
-      { sl: 187, pincode: "639008", speedOffice: "ANDANKOIL SO", division: "Karur", type: "SO", keywords: "ANDANKOIL" },
-      { sl: 188, pincode: "639009", speedOffice: "MANMANGALAM SO", division: "Karur", type: "SO", keywords: "MANMANGALAM" },
-      { sl: 189, pincode: "639101", speedOffice: "ANDANALLUR SO", division: "Karur", type: "SO", keywords: "ANDANALLUR KATTALAI" },
-      { sl: 190, pincode: "639102", speedOffice: "KRISHNARAYAPURAM SO", division: "Karur", type: "SO", keywords: "KRISHNARAYAPURAM" },
-      { sl: 191, pincode: "639103", speedOffice: "KULUMANI SO", division: "Tiruchirappalli", type: "SO", keywords: "KULUMANI" },
-      { sl: 192, pincode: "639104", speedOffice: "KULITHALAI HO", division: "Karur", type: "HO", keywords: "KULITHALAI HO" },
-      { sl: 193, pincode: "639105", speedOffice: "LALAPET SO", division: "Karur", type: "SO", keywords: "LALAPET" },
-      { sl: 194, pincode: "639107", speedOffice: "MARUDUR SO", division: "Karur", type: "SO", keywords: "RETHINAMPILLAIPUDUR THIMMAMPATTI" },
-      { sl: 195, pincode: "639108", speedOffice: "MAYANUR SO", division: "Karur", type: "SO", keywords: "MAYANUR" },
-      { sl: 196, pincode: "639109", speedOffice: "MOOLAPATTI SO", division: "Karur", type: "SO", keywords: "MOOLAPATTI" },
-      { sl: 197, pincode: "639110", speedOffice: "NUNGAVARAM SO", division: "Karur", type: "SO", keywords: "NANGAVARAM NEITHALUR KULITHALAI" },
-      { sl: 198, pincode: "639111", speedOffice: "PARAMATHI (KARUR) SO", division: "Karur", type: "SO", keywords: "K. PARAMATHI K PARAMATHI" },
-      { sl: 199, pincode: "639112", speedOffice: "PETTAVAITHALAI SO", division: "Tiruchirappalli", type: "SO", keywords: "MELA ARIYAMPATTI" },
-      { sl: 200, pincode: "639113", speedOffice: "PUGALUR SUGAR FACTORY SO", division: "Karur", type: "SO", keywords: "PUGALUR NANJAI PUGALUR" },
-      { sl: 201, pincode: "639114", speedOffice: "PULIYUR CEMENT FACTORY SO", division: "Karur", type: "SO", keywords: "PULIYUR UPPIDAMANGALAM" },
-      { sl: 202, pincode: "639115", speedOffice: "TIRUPPARAITHURAI SO", division: "Tiruchirappalli", type: "SO", keywords: "TIRUPPARAITHURAI SIRUGAMANI" },
-      { sl: 203, pincode: "639116", speedOffice: "VANGAL SO", division: "Karur", type: "SO", keywords: "VANGAL THAVITTUPALAYAM" },
-      { sl: 204, pincode: "639117", speedOffice: "VELAYUTHAMPALAYAM SO", division: "Karur", type: "SO", keywords: "VELAYUTHAMPALAYAM NOYYAL" },
-      { sl: 205, pincode: "639118", speedOffice: "VELLIYANAI SO", division: "Karur", type: "SO", keywords: "VELLIYANAI" },
-      { sl: 206, pincode: "639119", speedOffice: "PANJAPATTI SO", division: "Karur", type: "SO", keywords: "KEERANUR VELLAPATTI VADAVAMBADI KADAVUR KOTTAIMPATTI KANAKKUPILLAIYUR MUTHURENGAMPATTI PARAPATTY VELLALAPATTY KATTUPULIPATTY VAYALUR P UDAIYAPATTI" },
-      { sl: 207, pincode: "639120", speedOffice: "VAIGAINALLUR SO", division: "Karur", type: "SO", keywords: "KOSUR KAMPALIYAMPATTI KALUGUR NAGANUR OTTAPATTI SUKKAMPATTI KUPPANDIYUR UPPILIYAPATTY METTUR VALANTHUR" },
-      { sl: 208, pincode: "639136", speedOffice: "KAGITHAPURAM SO", division: "Karur", type: "SO", keywords: "KAGITHAPURAM TNPL" },
-      { sl: 209, pincode: "639201", speedOffice: "ARAVAKURICHI SO", division: "Karur", type: "SO", keywords: "ARAVAKURICHI" },
-      { sl: 210, pincode: "639202", speedOffice: "CHINNADHARAPURAM SO", division: "Karur", type: "SO", keywords: "CHINNADHARAPURAM" },
-      { sl: 211, pincode: "639203", speedOffice: "ISANATHAM SO", division: "Karur", type: "SO", keywords: "ESANATHAM ISANATHAM" },
-      { sl: 212, pincode: "639205", speedOffice: "PALLAPATTI SO (KARUR)", division: "Karur", type: "SO", keywords: "PALLAPATTI" },
-      { sl: 213, pincode: "639206", speedOffice: "TENNILAI SO", division: "Karur", type: "SO", keywords: "TENNILAI" },
-      { sl: 214, pincode: "639207", speedOffice: "PALLAPATTI BAZAAR SO", division: "Karur", type: "SO", keywords: "PALLAPATTI BAZAAR" }
+      { sl: 137, pincode: "621801", speedOffice: "ANDIMADAM SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "ANDIMADAM" },
+      { sl: 138, pincode: "621802", speedOffice: "JAYANKONDACHOLAPURAM SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "JAYANKONDAM" },
+      { sl: 139, pincode: "621803", speedOffice: "KALLATHUR THANDALAI SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "KALLATHUR THANDALAI SILAMBUR" },
+      { sl: 140, pincode: "621804", speedOffice: "UDAYARPALAYAM SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "UDAYARPALAYAM IRUMBULIKURICHI" },
+      { sl: 141, pincode: "621805", speedOffice: "VARADARAJAMPETTAI SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "VARADARAJAMPETTAI" },
+      { sl: 142, pincode: "621806", speedOffice: "VARIYANKAVAL SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "VARIYANKAVAL" },
+      { sl: 143, pincode: "621851", speedOffice: "THIRUMAZHAPADI SO", division: "Perambalur / Ariyalur", type: "SO", keywords: "THIRUMAZHAPADI" },
+      { sl: 144, pincode: "622001", speedOffice: "PUDUKKOTTAI HO", division: "Pudukkottai", type: "HO", keywords: "PUDUKKOTTAI HO" },
+      { sl: 145, pincode: "622002", speedOffice: "TIRUGOKARNAM SO", division: "Pudukkottai", type: "SO", keywords: "TIRUGOKARNAM RENGAMMAL CHATRAM" },
+      { sl: 146, pincode: "622003", speedOffice: "RAJAGOPALAPURAM SO", division: "Pudukkottai", type: "SO", keywords: "RAJAGOPALAPURAM" },
+      { sl: 147, pincode: "622004", speedOffice: "PUDUKKOTTAI INDUSTRIAL ESTATE SO", division: "Pudukkottai", type: "SO", keywords: "PUDUKKOTTAI INDUSTRIAL ESTATE MACHUVADI" },
+      { sl: 148, pincode: "622005", speedOffice: "PUDUKKOTTAI COLLECTORATE SO", division: "Pudukkottai", type: "SO", keywords: "COLLECTORATE PUDUKKOTTAI" },
+      { sl: 149, pincode: "622101", speedOffice: "ANNAVASAL SO", division: "Pudukkottai", type: "SO", keywords: "ANNAVASAL" },
+      { sl: 150, pincode: "622102", speedOffice: "ILLUPPUR SO", division: "Pudukkottai", type: "SO", keywords: "ILLUPUR PAKKUDI" },
+      { sl: 151, pincode: "622103", speedOffice: "MUCKANAMALAIPATTI SO", division: "Pudukkottai", type: "SO", keywords: "MUCKANAMALAIPATTI" },
+      { sl: 152, pincode: "622104", speedOffice: "VAYALOGAM SO", division: "Pudukkottai", type: "SO", keywords: "VAYALOGAM KUDUMIYANMALAI" },
+      { sl: 153, pincode: "622201", speedOffice: "ARIMALAM SO", division: "Pudukkottai", type: "SO", keywords: "ARIMALAM PALAIUR RAYAVARAM" },
+      { sl: 154, pincode: "622202", speedOffice: "KILANILAI SO", division: "Pudukkottai", type: "SO", keywords: "KILANILAI KANADUKATHAN" },
+      { sl: 155, pincode: "622203", speedOffice: "PERUNGALUR SO", division: "Pudukkottai", type: "SO", keywords: "PERUNGALUR" },
+      { sl: 156, pincode: "622204", speedOffice: "YEMBAL SO", division: "Pudukkottai", type: "SO", keywords: "YEMBAL ONANGUDI" },
+      { sl: 157, pincode: "622209", speedOffice: "KILANILAIKOTTAI SO", division: "Pudukkottai", type: "SO", keywords: "KILANILAIKOTTAI KALLUR" },
+      { sl: 158, pincode: "622301", speedOffice: "ALANGUDI SO", division: "Pudukkottai", type: "SO", keywords: "ALANGUDI MALAIYUR" },
+      { sl: 159, pincode: "622302", speedOffice: "KARAMBAKUDI SO", division: "Pudukkottai", type: "SO", keywords: "KARAMBAKUDI" },
+      { sl: 160, pincode: "622303", speedOffice: "TIRUVARANKULAM SO", division: "Pudukkottai", type: "SO", keywords: "TIRUVARANKULAM VALLATHIRAKOTTAI" },
+      { sl: 161, pincode: "622304", speedOffice: "VADAKADU SO", division: "Pudukkottai", type: "SO", keywords: "VADAKADU" },
+      { sl: 162, pincode: "622401", speedOffice: "KOPPANAPATTI SO", division: "Pudukkottai", type: "SO", keywords: "KOPPANAPATTI SEMBOODI" },
+      { sl: 163, pincode: "622402", speedOffice: "KULIPIRAI SO", division: "Pudukkottai", type: "SO", keywords: "KULIPIRAI SEVALUR" },
+      { sl: 164, pincode: "622403", speedOffice: "MELASIVAPURI SO", division: "Pudukkottai", type: "SO", keywords: "MELASIVAPURI ALAVAYAL" },
+      { sl: 165, pincode: "622404", speedOffice: "NACHANDUPATTI SO", division: "Pudukkottai", type: "SO", keywords: "NACHANDUPATTI" },
+      { sl: 166, pincode: "622407", speedOffice: "PONNAMARAVATHI SO", division: "Pudukkottai", type: "SO", keywords: "PONNAMARAVATHI" },
+      { sl: 167, pincode: "622409", speedOffice: "RANGIEM SO", division: "Pudukkottai", type: "SO", keywords: "RANGIEM" },
+      { sl: 168, pincode: "622411", speedOffice: "VALAYAPATTI SO (PUDUKKOTTAI)", division: "Pudukkottai", type: "SO", keywords: "VALAYAPATTI" },
+      { sl: 169, pincode: "622412", speedOffice: "VIRACHILAI SO", division: "Pudukkottai", type: "SO", keywords: "VIRACHILAI" },
+      { sl: 170, pincode: "622422", speedOffice: "SIVAPURAM SO", division: "Pudukkottai", type: "SO", keywords: "SIVAPURAM" },
+      { sl: 171, pincode: "622501", speedOffice: "CAUVERY NAGAR SO", division: "Pudukkottai", type: "SO", keywords: "ROCKFORT GARDEN CITY THODAIYUR" },
+      { sl: 172, pincode: "622502", speedOffice: "KEERANUR SO", division: "Pudukkottai", type: "SO", keywords: "SIVAKAMIPURAM METTUPATTY" },
+      { sl: 173, pincode: "622503", speedOffice: "KONAPET SO", division: "Pudukkottai", type: "SO", keywords: "KONAPET" },
+      { sl: 174, pincode: "622504", speedOffice: "KULATHUR SO (PUDUKKOTTAI)", division: "Pudukkottai", type: "SO", keywords: "KULATHUR SO" },
+      { sl: 175, pincode: "622505", speedOffice: "RAMACHANDRAPURAM SO", division: "Pudukkottai", type: "SO", keywords: "RAMACHANDRAPURAM KADIAPATTI" },
+      { sl: 176, pincode: "622506", speedOffice: "RAYAVARAM SO", division: "Pudukkottai", type: "SO", keywords: "RAYAVARAM" },
+      { sl: 177, pincode: "622507", speedOffice: "TIRUMAYAM SO", division: "Pudukkottai", type: "SO", keywords: "THIRUMAYAM" },
+      { sl: 178, pincode: "622515", speedOffice: "MATHUR IND ESTATE SO", division: "Pudukkottai", type: "SO", keywords: "AVOOR KALIMANGALAM MANDAIYUR MATHUR INDUSTRIAL ESTATE" },
+      { sl: 179, pincode: "639001", speedOffice: "KARUR HO", division: "Karur", type: "HO", keywords: "KARUR HO" },
+      { sl: 180, pincode: "639002", speedOffice: "SENGUNTHAPURAM SO", division: "Karur", type: "SO", keywords: "SENGUNTHAPURAM" },
+      { sl: 181, pincode: "639004", speedOffice: "PASUPATHIPALAYAM SO", division: "Karur", type: "SO", keywords: "PASUPATHIPALAYAM" },
+      { sl: 182, pincode: "639005", speedOffice: "THANTHONIMALAI SO", division: "Karur", type: "SO", keywords: "THANTHONIMALAI" },
+      { sl: 183, pincode: "639006", speedOffice: "VENGAMEDU SO", division: "Karur", type: "SO", keywords: "VENGAMEDU" },
+      { sl: 184, pincode: "639007", speedOffice: "KARUR COLLECTORATE SO", division: "Karur", type: "SO", keywords: "KARUR COLLECTORATE" },
+      { sl: 185, pincode: "639008", speedOffice: "ANDANKOIL SO", division: "Karur", type: "SO", keywords: "ANDANKOIL" },
+      { sl: 186, pincode: "639009", speedOffice: "MANMANGALAM SO", division: "Karur", type: "SO", keywords: "MANMANGALAM" },
+      { sl: 187, pincode: "639101", speedOffice: "ANDANALLUR SO", division: "Karur", type: "SO", keywords: "ANDANALLUR KATTALAI" },
+      { sl: 188, pincode: "639102", speedOffice: "KRISHNARAYAPURAM SO", division: "Karur", type: "SO", keywords: "KRISHNARAYAPURAM" },
+      { sl: 189, pincode: "639103", speedOffice: "KULUMANI SO", division: "Tiruchirappalli", type: "SO", keywords: "KULUMANI" },
+      { sl: 190, pincode: "639104", speedOffice: "KULITHALAI HO", division: "Karur", type: "HO", keywords: "KULITHALAI HO" },
+      { sl: 191, pincode: "639105", speedOffice: "LALAPET SO", division: "Karur", type: "SO", keywords: "LALAPET" },
+      { sl: 192, pincode: "639107", speedOffice: "MARUDUR SO", division: "Karur", type: "SO", keywords: "RETHINAMPILLAIPUDUR THIMMAMPATTI" },
+      { sl: 193, pincode: "639108", speedOffice: "MAYANUR SO", division: "Karur", type: "SO", keywords: "MAYANUR" },
+      { sl: 194, pincode: "639109", speedOffice: "MOOLAPATTI SO", division: "Karur", type: "SO", keywords: "MOOLAPATTI" },
+      { sl: 195, pincode: "639110", speedOffice: "NUNGAVARAM SO", division: "Karur", type: "SO", keywords: "NANGAVARAM NEITHALUR KULITHALAI" },
+      { sl: 196, pincode: "639111", speedOffice: "PARAMATHI (KARUR) SO", division: "Karur", type: "SO", keywords: "K. PARAMATHI K PARAMATHI" },
+      { sl: 197, pincode: "639112", speedOffice: "PETTAVAITHALAI SO", division: "Tiruchirappalli", type: "SO", keywords: "MELA ARIYAMPATTI" },
+      { sl: 198, pincode: "639113", speedOffice: "PUGALUR SUGAR FACTORY SO", division: "Karur", type: "SO", keywords: "PUGALUR NANJAI PUGALUR" },
+      { sl: 199, pincode: "639114", speedOffice: "PULIYUR CEMENT FACTORY SO", division: "Karur", type: "SO", keywords: "PULIYUR UPPIDAMANGALAM" },
+      { sl: 200, pincode: "639115", speedOffice: "TIRUPPARAITHURAI SO", division: "Tiruchirappalli", type: "SO", keywords: "TIRUPPARAITHURAI SIRUGAMANI" },
+      { sl: 201, pincode: "639116", speedOffice: "VANGAL SO", division: "Karur", type: "SO", keywords: "VANGAL THAVITTUPALAYAM" },
+      { sl: 202, pincode: "639117", speedOffice: "VELAYUTHAMPALAYAM SO", division: "Karur", type: "SO", keywords: "VELAYUTHAMPALAYAM NOYYAL" },
+      { sl: 203, pincode: "639118", speedOffice: "VELLIYANAI SO", division: "Karur", type: "SO", keywords: "VELLIYANAI" },
+      { sl: 204, pincode: "639119", speedOffice: "PANJAPATTI SO", division: "Karur", type: "SO", keywords: "KEERANUR VELLAPATTI VADAVAMBADI KADAVUR KOTTAIMPATTI KANAKKUPILLAIYUR MUTHURENGAMPATTI PARAPATTY VELLALAPATTY KATTUPULIPATTY VAYALUR P UDAIYAPATTI" },
+      { sl: 205, pincode: "639120", speedOffice: "VAIGAINALLUR SO", division: "Karur", type: "SO", keywords: "KOSUR KAMPALIYAMPATTI KALUGUR NAGANUR OTTAPATTI SUKKAMPATTI KUPPANDIYUR UPPILIYAPATTY METTUR VALANTHUR" },
+      { sl: 206, pincode: "639136", speedOffice: "KAGITHAPURAM SO", division: "Karur", type: "SO", keywords: "KAGITHAPURAM TNPL" },
+      { sl: 207, pincode: "639201", speedOffice: "ARAVAKURICHI SO", division: "Karur", type: "SO", keywords: "ARAVAKURICHI" },
+      { sl: 208, pincode: "639202", speedOffice: "CHINNADHARAPURAM SO", division: "Karur", type: "SO", keywords: "CHINNADHARAPURAM" },
+      { sl: 209, pincode: "639203", speedOffice: "ISANATHAM SO", division: "Karur", type: "SO", keywords: "ESANATHAM ISANATHAM" },
+      { sl: 210, pincode: "639205", speedOffice: "PALLAPATTI SO (KARUR)", division: "Karur", type: "SO", keywords: "PALLAPATTI" },
+      { sl: 211, pincode: "639206", speedOffice: "TENNILAI SO", division: "Karur", type: "SO", keywords: "TENNILAI" },
+      { sl: 212, pincode: "639207", speedOffice: "PALLAPATTI BAZAAR SO", division: "Karur", type: "SO", keywords: "PALLAPATTI BAZAAR" }
     ];
 
     // In-memory custom office directory (synced via cloud storage when available)
@@ -924,7 +847,7 @@
     // Returns the active 212-office directory for the selected stream ('ICH' Speed Post vs 'PH' Parcel)
     function getActiveUnitBaseDirectory() {
       const isParcel = state.unit === "PH";
-      return MASTER_214_OFFICES.map(item => {
+      return MASTER_212_OFFICES.map(item => {
         const activeOffice = (isParcel && item.parcelOffice ? item.parcelOffice : item.speedOffice).trim().toUpperCase();
         const combinedKeywords = `${item.speedOffice} ${item.parcelOffice || ""} ${item.keywords || ""}`.trim().toUpperCase();
         return {
@@ -1000,44 +923,8 @@
       category: "SO",   // 'SO' or 'HO'
       activeTab: "summary",
       selectedOfficeIndex: 0,
-      registerSearch: "",
-      registerSearchAll: false,
       records: {}       // Keyed by office index: { total: "", correct: "", wrong: "", articles: [], bagClosures: [] }
     };
-
-    // Unique id for every new article / bag entry (lets two PCs merge their changes safely)
-    function newItemId() {
-      return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-    }
-
-    // Find the same article number already logged anywhere in today's dataset
-    function findDuplicateArticle(articleNo) {
-      const offices = MASTER_OFFICES[state.category];
-      for (let i = 0; i < offices.length; i++) {
-        const list = (state.records[i] && state.records[i].articles) || [];
-        for (let j = 0; j < list.length; j++) {
-          if (String(list[j].articleNo).toUpperCase() === articleNo) {
-            return { officeIdx: i, officeName: offices[i].name, row: j + 1 };
-          }
-        }
-      }
-      return null;
-    }
-
-    // Find the same bag ID already logged anywhere in today's dataset
-    function findDuplicateBag(bagId) {
-      if (!bagId) return null;
-      const offices = MASTER_OFFICES[state.category];
-      for (let i = 0; i < offices.length; i++) {
-        const list = (state.records[i] && state.records[i].bagClosures) || [];
-        for (let j = 0; j < list.length; j++) {
-          if (String(list[j].bagId || "").toUpperCase() === bagId) {
-            return { officeIdx: i, officeName: offices[i].name, row: j + 1 };
-          }
-        }
-      }
-      return null;
-    }
 
     function getLocalTodayISO() {
       const now = new Date();
@@ -1246,158 +1133,7 @@
       }
     }
 
-    // ---------- Camera barcode scanner (Chrome on Android) ----------
-    let scanStream = null;
-    let scanTimer = null;
-    let scanTorchOn = false;
-
-    function barcodeScanSupported() {
-      return Boolean(window.isSecureContext && navigator.mediaDevices && navigator.mediaDevices.getUserMedia && "BarcodeDetector" in window);
-    }
-
-    // Show the Scan buttons only where this browser can really scan
-    function setupBarcodeScanButtons() {
-      if (!barcodeScanSupported()) return;
-      document.querySelectorAll("[data-scan-btn]").forEach(btn => {
-        btn.classList.remove("hidden");
-        btn.classList.add("inline-flex");
-      });
-    }
-
-    function stopBarcodeScan() {
-      if (scanTimer) { clearInterval(scanTimer); scanTimer = null; }
-      if (scanStream) { scanStream.getTracks().forEach(t => t.stop()); scanStream = null; }
-      const video = document.getElementById("scanVideo");
-      if (video) video.srcObject = null;
-      const modal = document.getElementById("scanModal");
-      if (modal) modal.classList.add("hidden");
-      scanTorchOn = false;
-    }
-
-    async function startBarcodeScan(targetId, kind) {
-      if (!barcodeScanSupported()) {
-        showToast("Barcode scan needs Chrome on Android with a secure (https) link.", "error");
-        return;
-      }
-      const input = document.getElementById(targetId);
-      const modal = document.getElementById("scanModal");
-      const video = document.getElementById("scanVideo");
-      const status = document.getElementById("scanStatus");
-      const torchBtn = document.getElementById("scanTorchBtn");
-      const closeBtn = document.getElementById("scanCloseBtn");
-      if (!input || !modal || !video) return;
-
-      const pattern = kind === "bag" ? /^[A-Z]{3}[0-9]{10}$/ : /^[A-Z]{2}[0-9]{9}[A-Z]{2}$/;
-      document.getElementById("scanTitle").textContent = kind === "bag" ? "Scan Bag ID barcode" : "Scan article barcode";
-      status.textContent = "Starting camera...";
-      torchBtn.classList.add("hidden");
-      torchBtn.textContent = "Turn flashlight on";
-      modal.classList.remove("hidden");
-
-      try {
-        scanStream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } },
-          audio: false
-        });
-      } catch (err) {
-        stopBarcodeScan();
-        showToast("Camera could not start. Please allow camera permission for this site.", "error");
-        return;
-      }
-
-      video.srcObject = scanStream;
-      try { await video.play(); } catch (e) { /* autoplay handled by attribute */ }
-
-      // Flashlight button (only if the phone offers it)
-      const track = scanStream.getVideoTracks()[0];
-      try {
-        const caps = track.getCapabilities ? track.getCapabilities() : {};
-        if (caps.torch) {
-          torchBtn.classList.remove("hidden");
-          torchBtn.onclick = async () => {
-            scanTorchOn = !scanTorchOn;
-            try { await track.applyConstraints({ advanced: [{ torch: scanTorchOn }] }); } catch (e) { scanTorchOn = !scanTorchOn; }
-            torchBtn.textContent = scanTorchOn ? "Turn flashlight off" : "Turn flashlight on";
-          };
-        }
-      } catch (e) { /* flashlight not available */ }
-
-      let detector;
-      try { detector = new BarcodeDetector(); } catch (e) {
-        stopBarcodeScan();
-        showToast("This phone cannot scan barcodes in the browser.", "error");
-        return;
-      }
-
-      closeBtn.onclick = () => stopBarcodeScan();
-      status.textContent = "Point the camera at the barcode";
-      let busy = false;
-      scanTimer = setInterval(async () => {
-        if (busy || !video.videoWidth) return;
-        busy = true;
-        try {
-          const codes = await detector.detect(video);
-          for (const c of codes) {
-            const raw = String(c.rawValue || "").replace(/\s+/g, "").toUpperCase();
-            if (pattern.test(raw)) {
-              stopBarcodeScan();
-              input.value = raw;
-              input.dispatchEvent(new Event("input", { bubbles: true }));
-              if (navigator.vibrate) navigator.vibrate(80);
-              showToast(`Scanned ${raw}`, "success");
-              const next = document.getElementById(kind === "bag" ? "inputBagCount" : "inputCorrectOffice");
-              if (next) next.focus();
-              return;
-            } else if (raw) {
-              status.textContent = `Read "${raw.slice(0, 24)}" - not a valid ${kind === "bag" ? "Bag ID" : "article number"}. Keep scanning...`;
-            }
-          }
-        } catch (e) { /* ignore a failed frame */ }
-        busy = false;
-      }, 250);
-    }
-
-    // Security code needed to clear a day's data (change the value between the quotes to set your own code)
-    const RESET_DAY_CODE = "alaguraja";
-
-    function askResetCode(onSuccess) {
-      const modal = document.getElementById("resetCodeModal");
-      const input = document.getElementById("resetCodeInput");
-      const err = document.getElementById("resetCodeError");
-      const okBtn = document.getElementById("resetCodeOkBtn");
-      const cancelBtn = document.getElementById("resetCodeCancelBtn");
-      if (!modal || !input) return;
-
-      input.value = "";
-      err.classList.add("hidden");
-      modal.classList.remove("hidden");
-      input.focus();
-
-      const close = () => {
-        modal.classList.add("hidden");
-        input.value = "";
-        okBtn.onclick = null;
-        cancelBtn.onclick = null;
-        input.onkeydown = null;
-      };
-      const submit = () => {
-        if (input.value.trim().toLowerCase() === RESET_DAY_CODE.toLowerCase()) {
-          close();
-          onSuccess();
-        } else {
-          err.classList.remove("hidden");
-          input.select();
-        }
-      };
-      okBtn.onclick = submit;
-      cancelBtn.onclick = () => { close(); showToast("Reset cancelled. Nothing was deleted.", "info"); };
-      input.onkeydown = e => {
-        if (e.key === "Enter") { e.preventDefault(); submit(); }
-        else if (e.key === "Escape") { cancelBtn.onclick(); }
-      };
-    }
-
-    function showConfirmModal(title, bodyText, onConfirm, okLabel) {
+    function showConfirmModal(title, bodyText, onConfirm) {
       const modal = document.getElementById("confirmModal");
       const titleEl = document.getElementById("confirmTitle");
       const bodyEl = document.getElementById("confirmBody");
@@ -1407,7 +1143,6 @@
 
       titleEl.textContent = title;
       bodyEl.textContent = bodyText;
-      okBtn.textContent = okLabel || "Confirm";
       modal.classList.remove("hidden");
 
       const cleanup = () => {
@@ -1562,15 +1297,15 @@
         const tr = document.createElement("tr");
         tr.className = idx % 2 === 0 ? "bg-white hover:bg-slate-50/90" : "bg-slate-50/60 hover:bg-slate-100/70";
         tr.innerHTML = `
-          <td class="mc-hide py-2.5 px-2.5 text-center font-semibold text-slate-600 border-r border-slate-200">${off.sl}</td>
-          <td class="mc-hide py-2.5 px-3 text-slate-700 border-r border-slate-200">${escapeHtml(off.division)}</td>
-          <td class="mc-full mc-title py-2.5 px-3 font-semibold text-slate-900 border-r border-slate-200">${escapeHtml(off.name)}<div class="sm:hidden text-[11px] font-normal text-slate-500">${off.sl}. ${escapeHtml(off.division)}</div></td>
-          <td data-label="PIN code" class="py-2.5 px-2.5 text-center font-mono font-semibold text-navy-800 border-r border-slate-200">${off.pincode}</td>
-          <td data-label="Received" class="py-2.5 px-2.5 text-center font-mono font-bold text-slate-900 border-r border-slate-200 select-none">${tot}</td>
-          <td data-label="Correct" class="py-2.5 px-2.5 text-center font-mono font-bold text-emerald-800 border-r border-slate-200 select-none">${cor}</td>
-          <td data-label="Redirected" class="py-2.5 px-2.5 text-center font-mono font-bold text-postred-700 border-r border-slate-200 select-none">${wrg}</td>
-          <td id="rowPct_${idx}" data-label="% Wrong" class="py-2.5 px-2.5 text-center font-mono font-semibold text-slate-700 border-r border-slate-200 select-none">${pct}</td>
-          <td class="mc-full py-2 px-2 text-center">
+          <td class="py-2.5 px-2.5 text-center font-semibold text-slate-600 border-r border-slate-200">${off.sl}</td>
+          <td class="py-2.5 px-3 text-slate-700 border-r border-slate-200">${escapeHtml(off.division)}</td>
+          <td class="py-2.5 px-3 font-semibold text-slate-900 border-r border-slate-200">${escapeHtml(off.name)}</td>
+          <td class="py-2.5 px-2.5 text-center font-mono font-semibold text-navy-800 border-r border-slate-200">${off.pincode}</td>
+          <td class="py-2.5 px-2.5 text-center font-mono font-bold text-slate-900 border-r border-slate-200 select-none">${tot}</td>
+          <td class="py-2.5 px-2.5 text-center font-mono font-bold text-emerald-800 border-r border-slate-200 select-none">${cor}</td>
+          <td class="py-2.5 px-2.5 text-center font-mono font-bold text-postred-700 border-r border-slate-200 select-none">${wrg}</td>
+          <td id="rowPct_${idx}" class="py-2.5 px-2.5 text-center font-mono font-semibold text-slate-700 border-r border-slate-200 select-none">${pct}</td>
+          <td class="py-2 px-2 text-center">
             <div class="inline-flex items-center justify-center gap-1">
               <button type="button" onclick="openOfficeRegister(${idx})" title="Log Redirected Articles"
                 class="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold ${loggedCount > 0 ? 'bg-navy-800 text-white hover:bg-navy-900' : 'bg-slate-100 text-slate-700 hover:bg-navy-100 hover:text-navy-900'} transition">
@@ -1832,51 +1567,7 @@
       const tbody = document.getElementById("registerTableBody");
       if (!tbody) return;
 
-      const query = (state.registerSearch || "").trim().toUpperCase();
-      const searchAll = Boolean(state.registerSearchAll) && query !== "";
-      const countEl = document.getElementById("registerSearchCount");
-      const clearBtn = document.getElementById("registerSearchClear");
-      if (clearBtn) clearBtn.classList.toggle("hidden", query === "");
-
-      const matches = item => {
-        if (!query) return true;
-        return [item.articleNo, item.correctOffice, item.correctPincode, item.address]
-          .some(v => String(v || "").toUpperCase().includes(query));
-      };
-
-      // ----- Search across ALL offices -----
-      if (searchAll) {
-        const hits = [];
-        offices.forEach((o, oIdx) => {
-          const list = (state.records[oIdx] && state.records[oIdx].articles) || [];
-          list.forEach(item => { if (matches(item)) hits.push({ item, oIdx, o }); });
-        });
-        if (countEl) countEl.textContent = `${hits.length} match${hits.length === 1 ? "" : "es"} in all offices`;
-        if (hits.length === 0) {
-          tbody.innerHTML = `<tr><td colspan="6" class="py-8 px-4 text-center text-slate-400 text-xs sm:text-sm">No article matches "${escapeHtml(state.registerSearch.trim())}" in any office.</td></tr>`;
-          return;
-        }
-        tbody.innerHTML = hits.map((h, n) => `
-          <tr class="${n % 2 === 0 ? 'bg-white' : 'bg-slate-50/70'} hover:bg-navy-50/40">
-            <td data-label="Match" class="py-2 px-3 text-center font-semibold text-slate-600 border-r border-slate-200">${n + 1}</td>
-            <td data-label="Article no" class="py-2 px-3 border-r border-slate-200">
-              <div class="font-mono font-bold text-slate-900">${escapeHtml(h.item.articleNo)}</div>
-              <div class="text-[11px] text-slate-500 font-medium">Source: ${escapeHtml(h.o.name)}</div>
-            </td>
-            <td data-label="Delivery office" class="py-2 px-3 font-semibold text-navy-900 border-r border-slate-200">${escapeHtml(h.item.correctOffice)}</td>
-            <td data-label="PIN code" class="py-2 px-3 text-center font-mono font-semibold text-navy-800 border-r border-slate-200">${escapeHtml(h.item.correctPincode)}</td>
-            <td data-label="Address" class="py-2 px-3 text-slate-700 border-r border-slate-200">${escapeHtml(h.item.address)}</td>
-            <td class="py-2 px-3 text-center">
-              <button type="button" onclick="jumpToRegisterOffice(${h.oIdx})" class="px-2 py-1 rounded text-xs font-semibold bg-navy-50 text-navy-800 hover:bg-navy-100 border border-navy-100 transition">Open office</button>
-            </td>
-          </tr>
-        `).join("");
-        return;
-      }
-
-      // ----- Selected office (optionally filtered) -----
       if (articles.length === 0) {
-        if (countEl) countEl.textContent = "";
         tbody.innerHTML = `
           <tr>
             <td colspan="6" class="py-8 px-4 text-center text-slate-400 text-xs sm:text-sm">
@@ -1887,22 +1578,13 @@
         return;
       }
 
-      const visible = [];
-      articles.forEach((item, aIdx) => { if (matches(item)) visible.push({ item, aIdx }); });
-      if (countEl) countEl.textContent = query ? `Showing ${visible.length} of ${articles.length}` : "";
-
-      if (visible.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" class="py-8 px-4 text-center text-slate-400 text-xs sm:text-sm">No article in <strong>${escapeHtml(off.name)}</strong> matches "${escapeHtml(state.registerSearch.trim())}". Tick "Search all offices" to look everywhere.</td></tr>`;
-        return;
-      }
-
-      tbody.innerHTML = visible.map(({ item, aIdx }, n) => `
-        <tr class="${n % 2 === 0 ? 'bg-white' : 'bg-slate-50/70'} hover:bg-navy-50/40">
-          <td data-label="SL no" class="py-2 px-3 text-center font-semibold text-slate-600 border-r border-slate-200">${aIdx + 1}</td>
-          <td data-label="Article no" class="py-2 px-3 font-mono font-bold text-slate-900 border-r border-slate-200">${escapeHtml(item.articleNo)}</td>
-          <td data-label="Delivery office" class="py-2 px-3 font-semibold text-navy-900 border-r border-slate-200">${escapeHtml(item.correctOffice)}</td>
-          <td data-label="PIN code" class="py-2 px-3 text-center font-mono font-semibold text-navy-800 border-r border-slate-200">${escapeHtml(item.correctPincode)}</td>
-          <td data-label="Address" class="py-2 px-3 text-slate-700 border-r border-slate-200">${escapeHtml(item.address)}</td>
+      tbody.innerHTML = articles.map((item, aIdx) => `
+        <tr class="${aIdx % 2 === 0 ? 'bg-white' : 'bg-slate-50/70'} hover:bg-navy-50/40">
+          <td class="py-2 px-3 text-center font-semibold text-slate-600 border-r border-slate-200">${aIdx + 1}</td>
+          <td class="py-2 px-3 font-mono font-bold text-slate-900 border-r border-slate-200">${escapeHtml(item.articleNo)}</td>
+          <td class="py-2 px-3 font-semibold text-navy-900 border-r border-slate-200">${escapeHtml(item.correctOffice)}</td>
+          <td class="py-2 px-3 text-center font-mono font-semibold text-navy-800 border-r border-slate-200">${escapeHtml(item.correctPincode)}</td>
+          <td class="py-2 px-3 text-slate-700 border-r border-slate-200">${escapeHtml(item.address)}</td>
           <td class="py-2 px-3 text-center">
             <div class="inline-flex items-center gap-1.5">
               <button type="button" onclick="editLoggedArticle(${aIdx})" class="px-2 py-1 rounded text-xs font-semibold bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200 transition">Edit</button>
@@ -1911,61 +1593,6 @@
           </td>
         </tr>
       `).join("");
-    }
-
-    // Jump from an "all offices" search result to that office's register
-    function jumpToRegisterOffice(idx) {
-      state.registerSearchAll = false;
-      const allBox = document.getElementById("registerSearchAll");
-      if (allBox) allBox.checked = false;
-      state.selectedOfficeIndex = idx;
-      populateRegisterOfficeDropdown();
-      renderRegisterView();
-    }
-
-    // Live search box + live duplicate-barcode hint
-    function setupRegisterSearchAndDuplicateHint() {
-      const searchInput = document.getElementById("registerSearchInput");
-      const allBox = document.getElementById("registerSearchAll");
-      const clearBtn = document.getElementById("registerSearchClear");
-      if (searchInput) {
-        searchInput.addEventListener("input", () => {
-          state.registerSearch = searchInput.value;
-          renderRegisterView();
-        });
-      }
-      if (allBox) {
-        allBox.addEventListener("change", () => {
-          state.registerSearchAll = allBox.checked;
-          renderRegisterView();
-        });
-      }
-      if (clearBtn) {
-        clearBtn.addEventListener("click", () => {
-          state.registerSearch = "";
-          if (searchInput) searchInput.value = "";
-          renderRegisterView();
-          if (searchInput) searchInput.focus();
-        });
-      }
-
-      const artInput = document.getElementById("inputArticleNo");
-      const hint = document.getElementById("articleDupHint");
-      if (artInput && hint) {
-        const refreshHint = () => {
-          const val = artInput.value.trim().toUpperCase();
-          const dup = /^[A-Z]{2}[0-9]{9}[A-Z]{2}$/.test(val) ? findDuplicateArticle(val) : null;
-          if (dup) {
-            hint.textContent = `Already logged in ${dup.officeName} (row ${dup.row}). Adding will ask to replace it.`;
-            hint.classList.remove("hidden");
-          } else {
-            hint.textContent = "";
-            hint.classList.add("hidden");
-          }
-        };
-        artInput.addEventListener("input", refreshHint);
-        artInput.addEventListener("blur", refreshHint);
-      }
     }
 
     function enforceBarcodeFormat(inputEl) {
@@ -2023,73 +1650,21 @@
         return;
       }
 
-      const dup = findDuplicateArticle(articleNo);
-      if (dup) {
-        showConfirmModal(
-          "Article Already Logged",
-          `${articleNo} is already logged in ${dup.officeName} (row ${dup.row}). Replace the existing entry with this new one?`,
-          () => commitNewArticle(articleNo, correctOffice, correctPincode, address, true),
-          "Replace"
-        );
-        return;
-      }
-      commitNewArticle(articleNo, correctOffice, correctPincode, address);
-    }
-
-    // Remove one article from any office and keep that office's summary count in step
-    function removeArticleFromOffice(officeIdx, aIdx) {
-      const rec = state.records[officeIdx];
-      if (!rec || !rec.articles[aIdx]) return;
-      rec.articles.splice(aIdx, 1);
-      const newCount = rec.articles.length;
-      const prevWrong = parseInt(rec.wrong, 10);
-      if (!isNaN(prevWrong) && prevWrong === newCount + 1) {
-        rec.wrong = newCount > 0 ? String(newCount) : "";
-        const corVal = parseInt(rec.correct, 10);
-        if (!isNaN(corVal)) rec.total = String(corVal + newCount);
-      }
-    }
-
-    function commitNewArticle(articleNo, correctOffice, correctPincode, address, replaceExisting = false) {
-      const artInput = document.getElementById("inputArticleNo");
-      const offInput = document.getElementById("inputCorrectOffice");
-      const pinInput = document.getElementById("inputCorrectPincode");
-      const addrInput = document.getElementById("inputAddress");
-
       const idx = state.selectedOfficeIndex;
       const rec = state.records[idx];
-      const newItem = { id: newItemId(), articleNo, correctOffice, correctPincode, address };
+      rec.articles.push({ articleNo, correctOffice, correctPincode, address });
 
-      let replacedInPlace = false;
-      let replaced = false;
-      if (replaceExisting) {
-        const old = findDuplicateArticle(articleNo);
-        if (old) {
-          replaced = true;
-          if (old.officeIdx === idx) {
-            rec.articles[old.row - 1] = newItem;   // same office: swap in the same row
-            replacedInPlace = true;
-          } else {
-            removeArticleFromOffice(old.officeIdx, old.row - 1);   // other office: move it here
-          }
-        }
-      }
-
-      if (!replacedInPlace) {
-        rec.articles.push(newItem);
-
-        // Automatically sync Redirected count in Summary if empty or matching previous count
-        const newCount = rec.articles.length;
-        const prevWrong = parseInt(rec.wrong, 10);
-        if (isNaN(prevWrong) || prevWrong === newCount - 1) {
-          rec.wrong = String(newCount);
-          const corVal = parseInt(rec.correct, 10);
-          const totVal = parseInt(rec.total, 10);
-          if (!isNaN(corVal)) {
-            rec.total = String(corVal + newCount);
-          } else if (!isNaN(totVal) && totVal >= newCount) {
-            rec.correct = String(totVal - newCount);
-          }
+      // Automatically sync Redirected count in Summary if empty or matching previous count
+      const newCount = rec.articles.length;
+      const prevWrong = parseInt(rec.wrong, 10);
+      if (isNaN(prevWrong) || prevWrong === newCount - 1) {
+        rec.wrong = String(newCount);
+        const corVal = parseInt(rec.correct, 10);
+        const totVal = parseInt(rec.total, 10);
+        if (!isNaN(corVal)) {
+          rec.total = String(corVal + newCount);
+        } else if (!isNaN(totVal) && totVal >= newCount) {
+          rec.correct = String(totVal - newCount);
         }
       }
 
@@ -2101,14 +1676,12 @@
       pinInput.value = "";
       addrInput.value = "";
       hideOfficeAutocomplete();
-      const dupHint = document.getElementById("articleDupHint");
-      if (dupHint) { dupHint.textContent = ""; dupHint.classList.add("hidden"); }
 
       populateRegisterOfficeDropdown();
       renderRegisterView();
       updateTotalsAndKPIs();
       artInput.focus();
-      showToast(replaced ? `Replaced ${articleNo} with the new entry.` : `Added ${articleNo} to Redirected Register.`, "success");
+      showToast(`Added ${articleNo} to Redirected Register.`, "success");
     }
 
     function editLoggedArticle(aIdx) {
@@ -2190,37 +1763,6 @@
       }
     }
 
-    let bagOfficeMatches = [];
-    let bagOfficeActiveIdx = -1;
-
-    function updateBagOfficeHighlight() {
-      const listEl = document.getElementById("bagOfficeAutocompleteList");
-      if (!listEl) return;
-      const buttons = listEl.querySelectorAll(".bag-office-opt");
-      buttons.forEach((btn, i) => {
-        if (i === bagOfficeActiveIdx) {
-          btn.classList.add("bg-emerald-100", "ring-1", "ring-inset", "ring-emerald-500");
-          btn.scrollIntoView({ block: "nearest" });
-        } else {
-          btn.classList.remove("bg-emerald-100", "ring-1", "ring-inset", "ring-emerald-500");
-        }
-      });
-    }
-
-    function selectBagOfficeAndAdvance(officeIdx, moveFocus = true) {
-      const listEl = document.getElementById("bagOfficeAutocompleteList");
-      state.selectedOfficeIndex = officeIdx;
-      bagOfficeMatches = [];
-      bagOfficeActiveIdx = -1;
-      if (listEl) listEl.classList.add("hidden");
-      populateBagOfficeDropdown();
-      renderBagsView();
-      if (moveFocus) {
-        const nextInput = document.getElementById("inputBagCount");
-        if (nextInput) nextInput.focus();
-      }
-    }
-
     function renderBagOfficeAutocomplete(query = "") {
       const listEl = document.getElementById("bagOfficeAutocompleteList");
       if (!listEl) return;
@@ -2234,9 +1776,6 @@
           const hay = `${off.sl} ${off.name} ${off.pincode} ${off.division}`.toUpperCase();
           return hay.includes(q);
         });
-
-      bagOfficeMatches = matches;
-      bagOfficeActiveIdx = matches.length === 1 ? 0 : -1;
 
       if (matches.length === 0) {
         listEl.innerHTML = `<div class="px-3.5 py-2.5 text-xs text-slate-500">No matching office found.</div>`;
@@ -2259,12 +1798,14 @@
 
       listEl.querySelectorAll(".bag-office-opt").forEach(btn => {
         btn.addEventListener("click", () => {
-          selectBagOfficeAndAdvance(parseInt(btn.dataset.idx, 10), true);
+          state.selectedOfficeIndex = parseInt(btn.dataset.idx, 10);
+          listEl.classList.add("hidden");
+          populateBagOfficeDropdown();
+          renderBagsView();
         });
       });
 
       listEl.classList.remove("hidden");
-      updateBagOfficeHighlight();
     }
 
     function setupBagOfficeSelector() {
@@ -2280,39 +1821,6 @@
         renderBagOfficeAutocomplete("");
       });
       input.addEventListener("input", () => renderBagOfficeAutocomplete(input.value));
-
-      input.addEventListener("keydown", e => {
-        if (e.key === "ArrowDown") {
-          e.preventDefault();
-          if (listEl.classList.contains("hidden")) {
-            renderBagOfficeAutocomplete(input.value);
-          }
-          if (bagOfficeMatches.length > 0) {
-            bagOfficeActiveIdx = (bagOfficeActiveIdx + 1) % bagOfficeMatches.length;
-            updateBagOfficeHighlight();
-          }
-        } else if (e.key === "ArrowUp") {
-          e.preventDefault();
-          if (listEl.classList.contains("hidden")) {
-            renderBagOfficeAutocomplete(input.value);
-          }
-          if (bagOfficeMatches.length > 0) {
-            bagOfficeActiveIdx = (bagOfficeActiveIdx - 1 + bagOfficeMatches.length) % bagOfficeMatches.length;
-            updateBagOfficeHighlight();
-          }
-        } else if (e.key === "Enter") {
-          if (!listEl.classList.contains("hidden") && bagOfficeMatches.length > 0) {
-            e.preventDefault();
-            const chosenIdx = bagOfficeMatches.length === 1
-              ? 0
-              : (bagOfficeActiveIdx >= 0 ? bagOfficeActiveIdx : 0);
-            selectBagOfficeAndAdvance(bagOfficeMatches[chosenIdx].idx, true);
-          }
-        } else if (e.key === "Escape") {
-          listEl.classList.add("hidden");
-          populateBagOfficeDropdown();
-        }
-      });
 
       if (clearBtn) {
         clearBtn.addEventListener("click", () => {
@@ -2389,44 +1897,15 @@
       }
 
       const closingTime = (timeInput.value || getCurrentTime24()).trim();
-      const dupBag = findDuplicateBag(bagId);
-      if (dupBag) {
-        showConfirmModal(
-          "Bag Already Logged",
-          `Bag ${bagId} is already logged in ${dupBag.officeName} (entry ${dupBag.row}). Replace the existing entry with this new one?`,
-          () => commitNewBag(count, closingTime, bagId, true),
-          "Replace"
-        );
-        return;
-      }
-      commitNewBag(count, closingTime, bagId);
-    }
-
-    function commitNewBag(count, closingTime, bagId, replaceExisting = false) {
-      const countInput = document.getElementById("inputBagCount");
-      const timeInput = document.getElementById("inputBagTime");
-      const bagIdInput = document.getElementById("inputBagRemarks");
-
       const idx = state.selectedOfficeIndex;
       const rec = state.records[idx];
       if (!Array.isArray(rec.bagClosures)) rec.bagClosures = [];
 
-      const newBag = { id: newItemId(), count, time: closingTime, bagId };
-      let replacedBag = false;
-      if (replaceExisting) {
-        const old = findDuplicateBag(bagId);
-        if (old) {
-          replacedBag = true;
-          if (old.officeIdx === idx) {
-            rec.bagClosures[old.row - 1] = newBag;   // same office: swap in the same row
-          } else {
-            state.records[old.officeIdx].bagClosures.splice(old.row - 1, 1);   // other office: move it here
-            reconcileBagSumToSummary(old.officeIdx);
-            rec.bagClosures.push(newBag);
-          }
-        }
-      }
-      if (!replacedBag) rec.bagClosures.push(newBag);
+      rec.bagClosures.push({
+        count,
+        time: closingTime,
+        bagId
+      });
 
       reconcileBagSumToSummary(idx);
       saveCurrentDataset();
@@ -2439,7 +1918,7 @@
       renderBagsView();
       updateTotalsAndKPIs();
       countInput.focus();
-      showToast(replacedBag ? `Replaced bag ${bagId} with the new entry.` : `Added bag closure (${count} articles).`, "success");
+      showToast(`Added bag closure (${count} articles).`, "success");
     }
 
     function editBagClosure(bIdx) {
@@ -2515,10 +1994,10 @@
 
       tbody.innerHTML = bags.map((b, bIdx) => `
         <tr class="${bIdx % 2 === 0 ? 'bg-white' : 'bg-slate-50/70'} hover:bg-emerald-50/40">
-          <td data-label="Bag SL" class="py-2 px-3 text-center font-semibold text-slate-600 border-r border-slate-200">${bIdx + 1}</td>
-          <td data-label="Closing time" class="py-2 px-3 text-center font-mono text-slate-700 border-r border-slate-200">${escapeHtml(b.time || "-")}</td>
-          <td data-label="Articles" class="py-2 px-3 text-center font-mono font-bold text-emerald-800 border-r border-slate-200">${b.count}</td>
-          <td data-label="Bag ID" class="py-2 px-3 font-mono text-slate-700 border-r border-slate-200">${escapeHtml(b.bagId || "—")}</td>
+          <td class="py-2 px-3 text-center font-semibold text-slate-600 border-r border-slate-200">${bIdx + 1}</td>
+          <td class="py-2 px-3 text-center font-mono text-slate-700 border-r border-slate-200">${escapeHtml(b.time || "-")}</td>
+          <td class="py-2 px-3 text-center font-mono font-bold text-emerald-800 border-r border-slate-200">${b.count}</td>
+          <td class="py-2 px-3 font-mono text-slate-700 border-r border-slate-200">${escapeHtml(b.bagId || "—")}</td>
           <td class="py-2 px-3 text-center">
             <div class="inline-flex items-center gap-1.5">
               <button type="button" onclick="editBagClosure(${bIdx})" class="px-2 py-1 rounded text-xs font-semibold bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200 transition">Edit</button>
@@ -2942,7 +2421,7 @@
           return;
         }
 
-        const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, AlignmentType, BorderStyle, PageBreak } = window.docx;
+        const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, AlignmentType, BorderStyle } = window.docx;
         const children = [];
 
         const cellBorders = {
@@ -2955,26 +2434,25 @@
         const colWidths = [700, 1950, 2950, 1850, 3350];
 
         activeOffices.forEach(({ off, articles }, pageIdx) => {
-          if (pageIdx > 0) {
-            children.push(new Paragraph({ children: [new PageBreak()] }));
-          }
-
           children.push(
             new Paragraph({
               alignment: AlignmentType.CENTER,
-              spacing: { before: 0, after: 40 },
-              children: [new TextRun({ text: off.name.toUpperCase(), bold: true, size: 28, font: "Calibri" })]
+              keepNext: true,
+              spacing: { before: pageIdx > 0 ? 220 : 0, after: 20 },
+              children: [new TextRun({ text: off.name.toUpperCase(), bold: true, size: 24, font: "Calibri" })]
             }),
             new Paragraph({
               alignment: AlignmentType.CENTER,
-              spacing: { before: 0, after: 140 },
-              children: [new TextRun({ text: off.pincode, bold: true, size: 24, font: "Calibri" })]
+              keepNext: true,
+              spacing: { before: 0, after: 80 },
+              children: [new TextRun({ text: off.pincode, bold: true, size: 21, font: "Calibri" })]
             })
           );
 
           const headerTitles = ["SL NO", "ARTICLE NO", "CORRECT DELIVERY OFFICE", "CORRECT PINCODE", "ADDRESS"];
           const headerRow = new TableRow({
             tableHeader: true,
+            cantSplit: true,
             children: headerTitles.map((hText, cIdx) => new TableCell({
               width: { size: colWidths[cIdx], type: WidthType.DXA },
               borders: cellBorders,
@@ -2982,8 +2460,8 @@
               children: [
                 new Paragraph({
                   alignment: AlignmentType.CENTER,
-                  spacing: { before: 40, after: 40 },
-                  children: [new TextRun({ text: hText, bold: true, size: 20, font: "Calibri" })]
+                  spacing: { before: 25, after: 25 },
+                  children: [new TextRun({ text: hText, bold: true, size: 19, font: "Calibri" })]
                 })
               ]
             }))
@@ -2992,14 +2470,15 @@
           const dataRows = articles.map((item, rIdx) => {
             const vals = [String(rIdx + 1), item.articleNo, item.correctOffice, item.correctPincode, item.address];
             return new TableRow({
+              cantSplit: true,
               children: vals.map((val, cIdx) => new TableCell({
                 width: { size: colWidths[cIdx], type: WidthType.DXA },
                 borders: cellBorders,
                 children: [
                   new Paragraph({
                     alignment: (cIdx === 0 || cIdx === 3) ? AlignmentType.CENTER : AlignmentType.LEFT,
-                    spacing: { before: 40, after: 40 },
-                    children: [new TextRun({ text: String(val || ""), bold: cIdx === 1, size: 20, font: "Calibri" })]
+                    spacing: { before: 25, after: 25 },
+                    children: [new TextRun({ text: String(val || ""), bold: cIdx === 1, size: 19, font: "Calibri" })]
                   })
                 ]
               }))
@@ -3019,7 +2498,7 @@
           sections: [{
             properties: {
               page: {
-                margin: { top: 550, bottom: 550, left: 550, right: 550 }
+                margin: { top: 480, bottom: 480, left: 500, right: 500 }
               }
             },
             children
@@ -3035,7 +2514,7 @@
         a.click();
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
-        showToast(`Downloaded Word Register (${activeOffices.length} active office${activeOffices.length === 1 ? "" : "s"}).`, "success");
+        showToast(`Downloaded compact Word Register (${activeOffices.length} active office${activeOffices.length === 1 ? "" : "s"}).`, "success");
       } catch (err) {
         console.error(err);
         showToast("Error generating Word Register: " + err.message, "error");
@@ -3056,17 +2535,25 @@
 
         const { jsPDF } = window.jspdf;
         const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+        const pageHeight = doc.internal.pageSize.getHeight();
+        let currentY = 12;
 
-        activeOffices.forEach(({ off, articles }, pageIdx) => {
-          if (pageIdx > 0) doc.addPage();
+        activeOffices.forEach(({ off, articles }, idx) => {
+          // Ensure office heading + table header + at least 2 rows fit before starting on current page
+          if (idx > 0 && currentY > pageHeight - 36) {
+            doc.addPage();
+            currentY = 12;
+          }
 
           doc.setFont("helvetica", "bold");
-          doc.setFontSize(14);
+          doc.setFontSize(11.5);
           doc.setTextColor(15, 23, 42);
-          doc.text(off.name.toUpperCase(), 105, 14, { align: "center" });
+          doc.text(off.name.toUpperCase(), 105, currentY, { align: "center" });
+          currentY += 4.5;
 
-          doc.setFontSize(12.5);
-          doc.text(off.pincode, 105, 20.5, { align: "center" });
+          doc.setFontSize(10.5);
+          doc.text(off.pincode, 105, currentY, { align: "center" });
+          currentY += 2.5;
 
           const rows = articles.map((item, rIdx) => [
             String(rIdx + 1),
@@ -3077,15 +2564,16 @@
           ]);
 
           doc.autoTable({
-            startY: 25,
-            margin: { left: 8, right: 8, bottom: 10 },
+            startY: currentY,
+            margin: { left: 8, right: 8, top: 10, bottom: 10 },
+            rowPageBreak: "avoid",
             head: [["SL NO", "ARTICLE NO", "CORRECT DELIVERY OFFICE", "CORRECT PINCODE", "ADDRESS"]],
             body: rows,
             theme: "grid",
             styles: {
               font: "helvetica",
-              fontSize: 9.5,
-              cellPadding: { top: 1.8, bottom: 1.8, left: 2, right: 2 },
+              fontSize: 8.8,
+              cellPadding: { top: 1.3, bottom: 1.3, left: 1.8, right: 1.8 },
               textColor: [15, 23, 42],
               lineColor: [0, 0, 0],
               lineWidth: 0.25,
@@ -3095,7 +2583,7 @@
               fillColor: [217, 225, 242],
               textColor: [0, 0, 0],
               fontStyle: "bold",
-              fontSize: 8.5,
+              fontSize: 8.2,
               halign: "center"
             },
             columnStyles: {
@@ -3106,10 +2594,12 @@
               4: { halign: "left", cellWidth: 62 }
             }
           });
+
+          currentY = doc.lastAutoTable.finalY + 6;
         });
 
         doc.save(`${getFileBaseName("REDIRECTED_ARTICLES")}.pdf`);
-        showToast(`Downloaded PDF Register (${activeOffices.length} active office${activeOffices.length === 1 ? "" : "s"}).`, "success");
+        showToast(`Downloaded compact PDF Register (${activeOffices.length} active office${activeOffices.length === 1 ? "" : "s"}).`, "success");
       } catch (err) {
         console.error(err);
         showToast("Error generating PDF Register: " + err.message, "error");
@@ -3317,8 +2807,6 @@
 
     function initPortal() {
       applyCustomAppIcons();
-      setupRegisterSearchAndDuplicateHint();
-      setupBarcodeScanButtons();
       const dateInput = document.getElementById("reportDate");
       const unitSelect = document.getElementById("unitSelect");
       const categorySelect = document.getElementById("categorySelect");
@@ -3362,12 +2850,10 @@
             "Reset Shift Data?",
             `Clear all summary counts, redirected articles, and bag closures for ${formatDisplayDate(state.dateISO)} (${state.unit} - ${state.category})?`,
             () => {
-              askResetCode(() => {
-                state.records = buildFreshDataset();
-                saveCurrentDataset();
-                renderAll();
-                showToast("Shift data cleared.", "info");
-              });
+              state.records = buildFreshDataset();
+              saveCurrentDataset();
+              renderAll();
+              showToast("Shift data cleared.", "info");
             }
           );
         });
@@ -3407,7 +2893,7 @@
   <script type="module">
     import { initializeApp, getApps, deleteApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, doc, setDoc, onSnapshot, runTransaction } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     const appId = typeof __app_id !== "undefined" ? __app_id : "trichy-2b-audit-portal";
     let db = null;
@@ -3415,93 +2901,6 @@
     let unsubDataset = null;
     let unsubOffices = null;
     let isRemoteApplying = false;
-
-    // ---- Safe multi-PC saving helpers -------------------------------------------------
-    // baseByKey keeps the last version we saw from the cloud for each day/unit/category,
-    // so a save can tell "what I changed" apart from "what another PC changed".
-    const baseByKey = {};
-    let saveQueue = Promise.resolve();
-    let hasPendingRetry = false;
-
-    const cloneJSON = o => JSON.parse(JSON.stringify(o));
-    function canon(v) {
-      if (Array.isArray(v)) return "[" + v.map(canon).join(",") + "]";
-      if (v && typeof v === "object") {
-        return "{" + Object.keys(v).sort().map(k => JSON.stringify(k) + ":" + canon(v[k])).join(",") + "}";
-      }
-      return JSON.stringify(v === undefined ? null : v);
-    }
-    const emptyOffice = () => ({ total: "", correct: "", wrong: "", articles: [], bagClosures: [] });
-    function normalizeOffice(o) {
-      o = o || {};
-      return {
-        total: o.total ?? "",
-        correct: o.correct ?? "",
-        wrong: o.wrong ?? "",
-        articles: Array.isArray(o.articles) ? o.articles : [],
-        bagClosures: Array.isArray(o.bagClosures) ? o.bagClosures : []
-      };
-    }
-    function normalizeAll(records) {
-      const out = {};
-      Object.keys(records || {}).forEach(k => { out[k] = normalizeOffice(records[k]); });
-      return out;
-    }
-    const itemKey = it => (it && it.id) ? "id:" + it.id : "js:" + canon(it);
-
-    // Three-way merge of one list (articles or bags): keeps both PCs' additions,
-    // respects deletions made on either PC, and keeps local edits.
-    function mergeList(base, local, remote) {
-      const baseMap = new Map(base.map(i => [itemKey(i), i]));
-      const localMap = new Map(local.map(i => [itemKey(i), i]));
-      const result = [];
-      const used = new Set();
-      remote.forEach(r => {
-        const k = itemKey(r);
-        if (baseMap.has(k) && !localMap.has(k)) return;            // deleted on this PC
-        used.add(k);
-        if (localMap.has(k)) {
-          const l = localMap.get(k);
-          const b = baseMap.get(k);
-          result.push(b && canon(l) !== canon(b) ? l : r);          // this PC edited it
-        } else {
-          result.push(r);                                            // added on the other PC
-        }
-      });
-      local.forEach(l => {
-        const k = itemKey(l);
-        if (used.has(k)) return;
-        if (baseMap.has(k)) return;                                  // deleted on the other PC
-        result.push(l);                                              // added on this PC
-      });
-      return result;
-    }
-
-    function mergeOffice(b, l, r) {
-      const pick = f => (canon(l[f]) !== canon(b[f]) ? l[f] : r[f]);
-      const m = {
-        total: pick("total"),
-        correct: pick("correct"),
-        wrong: pick("wrong"),
-        articles: mergeList(b.articles, l.articles, r.articles),
-        bagClosures: mergeList(b.bagClosures, l.bagClosures, r.bagClosures)
-      };
-      // Re-balance the summary numbers when the counts were following the lists
-      const inSync = o => (parseInt(o.wrong, 10) || 0) === o.articles.length;
-      if (inSync(l) || inSync(r)) {
-        m.wrong = m.articles.length > 0 ? String(m.articles.length) : m.wrong;
-      }
-      if (m.bagClosures.length > 0) {
-        const sum = m.bagClosures.reduce((a, x) => a + (parseInt(x.count, 10) || 0), 0);
-        m.correct = sum > 0 ? String(sum) : "";
-      }
-      const cor = parseInt(m.correct, 10);
-      const wrg = parseInt(m.wrong, 10);
-      if (!isNaN(cor) || !isNaN(wrg)) {
-        m.total = String((isNaN(cor) ? 0 : cor) + (isNaN(wrg) ? 0 : wrg));
-      }
-      return m;
-    }
 
     function subscribeDataset(docKey) {
       if (unsubDataset) {
@@ -3517,7 +2916,6 @@
           if (snap.exists()) {
             const data = snap.data();
             if (data && data.records) {
-              baseByKey[docKey] = cloneJSON(normalizeAll(data.records));
               isRemoteApplying = true;
               applyParsedRecords(data.records);
               renderAll();
@@ -3534,83 +2932,25 @@
       );
     }
 
-    function saveDataset(docKey, records) {
+    async function saveDataset(docKey, records) {
       if (isRemoteApplying) return;
       if (!db || !auth || !auth.currentUser) {
         updateSyncStatusUI("Not Connected", false);
         return;
       }
-      // Freeze what THIS PC had (and what it started from) at the moment of the change
-      const localCopy = cloneJSON(normalizeAll(records));
-      const baseCopy = cloneJSON(baseByKey[docKey] || {});
-      saveQueue = saveQueue
-        .then(() => commitMerged(docKey, localCopy, baseCopy))
-        .catch(err => console.error("Save queue error:", err));
-    }
-
-    async function commitMerged(docKey, localRecords, baseRecords) {
-      const docRef = doc(db, "artifacts", appId, "public", "data", "audit_datasets", docKey);
-      let mergedNotice = false;
       try {
-        const finalRecords = await runTransaction(db, async tx => {
-          const snap = await tx.get(docRef);
-          const remoteRecords = snap.exists() && snap.data().records ? normalizeAll(snap.data().records) : {};
-          const out = {};
-          const toWrite = {};
-          mergedNotice = false;
-
-          Object.keys(localRecords).forEach(idx => {
-            const l = localRecords[idx];
-            const b = baseRecords[idx] || emptyOffice();
-            const r = remoteRecords[idx] || emptyOffice();
-            const lJ = canon(l), bJ = canon(b), rJ = canon(r);
-            if (lJ === bJ) {
-              out[idx] = r;                       // nothing changed here: never overwrite the cloud
-            } else if (rJ === bJ || rJ === lJ) {
-              out[idx] = l;                       // only this PC changed it
-            } else {
-              out[idx] = mergeOffice(b, l, r);    // both PCs changed the same office: merge
-              mergedNotice = true;
-            }
-            if (canon(out[idx]) !== rJ) toWrite[idx] = out[idx];
-          });
-
-          if (Object.keys(toWrite).length > 0) {
-            tx.set(docRef, { records: toWrite, updatedAt: new Date().toISOString() }, { merge: true });
-          }
-          return out;
-        });
-
-        baseByKey[docKey] = cloneJSON(finalRecords);
-        hasPendingRetry = false;
+        const docRef = doc(db, "artifacts", appId, "public", "data", "audit_datasets", docKey);
+        await setDoc(docRef, {
+          records,
+          updatedAt: new Date().toISOString()
+        }, { merge: true });
         updateSyncStatusUI("Cloud Synced", true);
-
-        if (mergedNotice) {
-          showToast("Another PC changed the same office at the same time. Both sets of changes were merged.", "info");
-          if (typeof getStorageKey === "function" && getStorageKey() === docKey) {
-            isRemoteApplying = true;
-            applyParsedRecords(finalRecords);
-            renderAll();
-            isRemoteApplying = false;
-          }
-        }
       } catch (err) {
         console.error("Firestore save error:", err);
-        const offline = err && (err.code === "unavailable" || err.code === "failed-precondition" || !navigator.onLine);
-        if (offline) {
-          hasPendingRetry = true;
-          updateSyncStatusUI("Offline - will retry", false);
-          showToast("No connection. Your change is kept on this screen and will be saved when the internet returns.", "error");
-        } else {
-          updateSyncStatusUI("Save Blocked", false);
-          showToast("Cloud save blocked: " + (err.code || err.message), "error");
-        }
+        updateSyncStatusUI("Save Blocked", false);
+        showToast("Cloud save blocked: " + (err.code || err.message), "error");
       }
     }
-
-    window.addEventListener("online", () => {
-      if (hasPendingRetry && typeof saveCurrentDataset === "function") saveCurrentDataset();
-    });
 
     async function saveCustomOffices(list) {
       if (!db || !auth || !auth.currentUser) return;
