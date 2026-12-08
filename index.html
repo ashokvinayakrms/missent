@@ -2395,7 +2395,7 @@
 
     // =========================================================================
     // 10. EXPORT 3 & 4: WORD (.docx) & PDF (.pdf) REDIRECTED REGISTERS
-    //     (WHOLE-OFFICE BIN-PACKING SO NO TABLE OR HEADER SPLITS ACROSS PAGES)
+    //     (ONE PAGE PER ACTIVE OFFICE IN MASTER ORDER)
     // =========================================================================
     function getActiveRegisterOffices() {
       const offices = MASTER_OFFICES[state.category];
@@ -2407,37 +2407,6 @@
         }
       });
       return active;
-    }
-
-    // Packs whole office blocks onto pages without splitting a table or separating heading from table
-    function packOfficeBlocksIntoPages(activeOffices) {
-      const MAX_PAGE_WEIGHT = 35; // Accounts for 2-row gap between stacked office blocks on A4 portrait
-      const getBlockWeight = (item) => 5.6 + item.articles.length * 1.15;
-
-      const remaining = activeOffices.map((item, origIdx) => ({
-        ...item,
-        origIdx,
-        weight: getBlockWeight(item)
-      }));
-
-      const pages = [];
-      while (remaining.length > 0) {
-        const first = remaining.shift();
-        const pageItems = [first];
-        let usedWeight = first.weight;
-
-        // Greedily fit subsequent whole office blocks that fit cleanly in the remaining space on this page
-        for (let i = 0; i < remaining.length; ) {
-          if (usedWeight + remaining[i].weight <= MAX_PAGE_WEIGHT) {
-            usedWeight += remaining[i].weight;
-            pageItems.push(remaining.splice(i, 1)[0]);
-          } else {
-            i++;
-          }
-        }
-        pages.push(pageItems);
-      }
-      return pages;
     }
 
     async function downloadWordRegister() {
@@ -2463,103 +2432,73 @@
         };
 
         const colWidths = [700, 1950, 2950, 1850, 3350];
-        const packedPages = packOfficeBlocksIntoPages(activeOffices);
 
-        packedPages.forEach((pageBlocks, pageIdx) => {
+        activeOffices.forEach(({ off, articles }, pageIdx) => {
           if (pageIdx > 0) {
             children.push(new Paragraph({ children: [new PageBreak()] }));
           }
 
-          pageBlocks.forEach(({ off, articles }, blockIdx) => {
-            const keepTableTogether = articles.length <= 28;
+          children.push(
+            new Paragraph({
+              alignment: AlignmentType.CENTER,
+              spacing: { before: 0, after: 40 },
+              children: [new TextRun({ text: off.name.toUpperCase(), bold: true, size: 28, font: "Calibri" })]
+            }),
+            new Paragraph({
+              alignment: AlignmentType.CENTER,
+              spacing: { before: 0, after: 140 },
+              children: [new TextRun({ text: off.pincode, bold: true, size: 24, font: "Calibri" })]
+            })
+          );
 
-            // Leave 2 empty rows of gap between the previous table and the next office header
-            if (blockIdx > 0) {
-              children.push(
+          const headerTitles = ["SL NO", "ARTICLE NO", "CORRECT DELIVERY OFFICE", "CORRECT PINCODE", "ADDRESS"];
+          const headerRow = new TableRow({
+            tableHeader: true,
+            children: headerTitles.map((hText, cIdx) => new TableCell({
+              width: { size: colWidths[cIdx], type: WidthType.DXA },
+              borders: cellBorders,
+              shading: { fill: "D9E1F2" },
+              children: [
                 new Paragraph({
-                  keepNext: true,
-                  spacing: { before: 0, after: 0 },
-                  children: [new TextRun({ text: "", size: 19, font: "Calibri" })]
-                }),
-                new Paragraph({
-                  keepNext: true,
-                  spacing: { before: 0, after: 0 },
-                  children: [new TextRun({ text: "", size: 19, font: "Calibri" })]
+                  alignment: AlignmentType.CENTER,
+                  spacing: { before: 40, after: 40 },
+                  children: [new TextRun({ text: hText, bold: true, size: 20, font: "Calibri" })]
                 })
-              );
-            }
+              ]
+            }))
+          });
 
-            children.push(
-              new Paragraph({
-                alignment: AlignmentType.CENTER,
-                keepNext: true,
-                keepLines: true,
-                spacing: { before: 0, after: 20 },
-                children: [new TextRun({ text: off.name.toUpperCase(), bold: true, size: 24, font: "Calibri" })]
-              }),
-              new Paragraph({
-                alignment: AlignmentType.CENTER,
-                keepNext: true,
-                keepLines: true,
-                spacing: { before: 0, after: 70 },
-                children: [new TextRun({ text: off.pincode, bold: true, size: 21, font: "Calibri" })]
-              })
-            );
-
-            const headerTitles = ["SL NO", "ARTICLE NO", "CORRECT DELIVERY OFFICE", "CORRECT PINCODE", "ADDRESS"];
-            const headerRow = new TableRow({
-              tableHeader: true,
-              cantSplit: true,
-              children: headerTitles.map((hText, cIdx) => new TableCell({
+          const dataRows = articles.map((item, rIdx) => {
+            const vals = [String(rIdx + 1), item.articleNo, item.correctOffice, item.correctPincode, item.address];
+            return new TableRow({
+              children: vals.map((val, cIdx) => new TableCell({
                 width: { size: colWidths[cIdx], type: WidthType.DXA },
                 borders: cellBorders,
-                shading: { fill: "D9E1F2" },
                 children: [
                   new Paragraph({
-                    alignment: AlignmentType.CENTER,
-                    keepNext: true,
-                    spacing: { before: 22, after: 22 },
-                    children: [new TextRun({ text: hText, bold: true, size: 19, font: "Calibri" })]
+                    alignment: (cIdx === 0 || cIdx === 3) ? AlignmentType.CENTER : AlignmentType.LEFT,
+                    spacing: { before: 40, after: 40 },
+                    children: [new TextRun({ text: String(val || ""), bold: cIdx === 1, size: 20, font: "Calibri" })]
                   })
                 ]
               }))
             });
-
-            const dataRows = articles.map((item, rIdx) => {
-              const vals = [String(rIdx + 1), item.articleNo, item.correctOffice, item.correctPincode, item.address];
-              const isLastRow = rIdx === articles.length - 1;
-              return new TableRow({
-                cantSplit: true,
-                children: vals.map((val, cIdx) => new TableCell({
-                  width: { size: colWidths[cIdx], type: WidthType.DXA },
-                  borders: cellBorders,
-                  children: [
-                    new Paragraph({
-                      alignment: (cIdx === 0 || cIdx === 3) ? AlignmentType.CENTER : AlignmentType.LEFT,
-                      keepNext: keepTableTogether && !isLastRow,
-                      spacing: { before: 22, after: 22 },
-                      children: [new TextRun({ text: String(val || ""), bold: cIdx === 1, size: 19, font: "Calibri" })]
-                    })
-                  ]
-                }))
-              });
-            });
-
-            children.push(
-              new Table({
-                width: { size: 10800, type: WidthType.DXA },
-                columnWidths: colWidths,
-                rows: [headerRow, ...dataRows]
-              })
-            );
           });
+
+          children.push(
+            new Table({
+              width: { size: 10800, type: WidthType.DXA },
+              columnWidths: colWidths,
+              rows: [headerRow, ...dataRows]
+            })
+          );
         });
 
         const wordDoc = new Document({
           sections: [{
             properties: {
               page: {
-                margin: { top: 450, bottom: 450, left: 480, right: 480 }
+                margin: { top: 550, bottom: 550, left: 550, right: 550 }
               }
             },
             children
@@ -2575,7 +2514,7 @@
         a.click();
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
-        showToast(`Downloaded compact Word Register (${packedPages.length} page${packedPages.length === 1 ? "" : "s"} for ${activeOffices.length} offices).`, "success");
+        showToast(`Downloaded Word Register (${activeOffices.length} active office${activeOffices.length === 1 ? "" : "s"}).`, "success");
       } catch (err) {
         console.error(err);
         showToast("Error generating Word Register: " + err.message, "error");
@@ -2596,73 +2535,60 @@
 
         const { jsPDF } = window.jspdf;
         const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
-        const packedPages = packOfficeBlocksIntoPages(activeOffices);
 
-        packedPages.forEach((pageBlocks, pageIdx) => {
+        activeOffices.forEach(({ off, articles }, pageIdx) => {
           if (pageIdx > 0) doc.addPage();
-          let currentY = 12;
 
-          pageBlocks.forEach(({ off, articles }, blockIdx) => {
-            if (blockIdx > 0) {
-              currentY += 5.5; // Additional spacing to match a full 2-row gap (~11mm total)
+          doc.setFont("helvetica", "bold");
+          doc.setFontSize(14);
+          doc.setTextColor(15, 23, 42);
+          doc.text(off.name.toUpperCase(), 105, 14, { align: "center" });
+
+          doc.setFontSize(12.5);
+          doc.text(off.pincode, 105, 20.5, { align: "center" });
+
+          const rows = articles.map((item, rIdx) => [
+            String(rIdx + 1),
+            item.articleNo,
+            item.correctOffice,
+            item.correctPincode,
+            item.address
+          ]);
+
+          doc.autoTable({
+            startY: 25,
+            margin: { left: 8, right: 8, bottom: 10 },
+            head: [["SL NO", "ARTICLE NO", "CORRECT DELIVERY OFFICE", "CORRECT PINCODE", "ADDRESS"]],
+            body: rows,
+            theme: "grid",
+            styles: {
+              font: "helvetica",
+              fontSize: 9.5,
+              cellPadding: { top: 1.8, bottom: 1.8, left: 2, right: 2 },
+              textColor: [15, 23, 42],
+              lineColor: [0, 0, 0],
+              lineWidth: 0.25,
+              valign: "middle"
+            },
+            headStyles: {
+              fillColor: [217, 225, 242],
+              textColor: [0, 0, 0],
+              fontStyle: "bold",
+              fontSize: 8.5,
+              halign: "center"
+            },
+            columnStyles: {
+              0: { halign: "center", cellWidth: 13 },
+              1: { halign: "left", fontStyle: "bold", cellWidth: 34 },
+              2: { halign: "left", cellWidth: 53 },
+              3: { halign: "center", cellWidth: 32 },
+              4: { halign: "left", cellWidth: 62 }
             }
-            doc.setFont("helvetica", "bold");
-            doc.setFontSize(11.5);
-            doc.setTextColor(15, 23, 42);
-            doc.text(off.name.toUpperCase(), 105, currentY, { align: "center" });
-            currentY += 4.5;
-
-            doc.setFontSize(10.5);
-            doc.text(off.pincode, 105, currentY, { align: "center" });
-            currentY += 2.2;
-
-            const rows = articles.map((item, rIdx) => [
-              String(rIdx + 1),
-              item.articleNo,
-              item.correctOffice,
-              item.correctPincode,
-              item.address
-            ]);
-
-            doc.autoTable({
-              startY: currentY,
-              margin: { left: 8, right: 8, top: 10, bottom: 10 },
-              pageBreak: articles.length <= 28 ? "avoid" : "auto",
-              rowPageBreak: "avoid",
-              head: [["SL NO", "ARTICLE NO", "CORRECT DELIVERY OFFICE", "CORRECT PINCODE", "ADDRESS"]],
-              body: rows,
-              theme: "grid",
-              styles: {
-                font: "helvetica",
-                fontSize: 8.8,
-                cellPadding: { top: 1.25, bottom: 1.25, left: 1.8, right: 1.8 },
-                textColor: [15, 23, 42],
-                lineColor: [0, 0, 0],
-                lineWidth: 0.25,
-                valign: "middle"
-              },
-              headStyles: {
-                fillColor: [217, 225, 242],
-                textColor: [0, 0, 0],
-                fontStyle: "bold",
-                fontSize: 8.2,
-                halign: "center"
-              },
-              columnStyles: {
-                0: { halign: "center", cellWidth: 13 },
-                1: { halign: "left", fontStyle: "bold", cellWidth: 34 },
-                2: { halign: "left", cellWidth: 53 },
-                3: { halign: "center", cellWidth: 32 },
-                4: { halign: "left", cellWidth: 62 }
-              }
-            });
-
-            currentY = doc.lastAutoTable.finalY + 5.5;
           });
         });
 
         doc.save(`${getFileBaseName("REDIRECTED_ARTICLES")}.pdf`);
-        showToast(`Downloaded compact PDF Register (${packedPages.length} page${packedPages.length === 1 ? "" : "s"} for ${activeOffices.length} offices).`, "success");
+        showToast(`Downloaded PDF Register (${activeOffices.length} active office${activeOffices.length === 1 ? "" : "s"}).`, "success");
       } catch (err) {
         console.error(err);
         showToast("Error generating PDF Register: " + err.message, "error");
