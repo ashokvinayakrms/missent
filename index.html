@@ -2411,8 +2411,8 @@
 
     // Packs whole office blocks onto pages without splitting a table or separating heading from table
     function packOfficeBlocksIntoPages(activeOffices) {
-      const MAX_PAGE_WEIGHT = 36; // ~23-24 rows + 2 headers fit cleanly on one A4 portrait page
-      const getBlockWeight = (item) => 4.2 + item.articles.length * 1.15;
+      const MAX_PAGE_WEIGHT = 35; // Accounts for 2-row gap between stacked office blocks on A4 portrait
+      const getBlockWeight = (item) => 5.6 + item.articles.length * 1.15;
 
       const remaining = activeOffices.map((item, origIdx) => ({
         ...item,
@@ -2473,12 +2473,28 @@
           pageBlocks.forEach(({ off, articles }, blockIdx) => {
             const keepTableTogether = articles.length <= 28;
 
+            // Leave 2 empty rows of gap between the previous table and the next office header
+            if (blockIdx > 0) {
+              children.push(
+                new Paragraph({
+                  keepNext: true,
+                  spacing: { before: 0, after: 0 },
+                  children: [new TextRun({ text: "", size: 19, font: "Calibri" })]
+                }),
+                new Paragraph({
+                  keepNext: true,
+                  spacing: { before: 0, after: 0 },
+                  children: [new TextRun({ text: "", size: 19, font: "Calibri" })]
+                })
+              );
+            }
+
             children.push(
               new Paragraph({
                 alignment: AlignmentType.CENTER,
                 keepNext: true,
                 keepLines: true,
-                spacing: { before: blockIdx > 0 ? 180 : 0, after: 20 },
+                spacing: { before: 0, after: 20 },
                 children: [new TextRun({ text: off.name.toUpperCase(), bold: true, size: 24, font: "Calibri" })]
               }),
               new Paragraph({
@@ -2586,7 +2602,10 @@
           if (pageIdx > 0) doc.addPage();
           let currentY = 12;
 
-          pageBlocks.forEach(({ off, articles }) => {
+          pageBlocks.forEach(({ off, articles }, blockIdx) => {
+            if (blockIdx > 0) {
+              currentY += 5.5; // Additional spacing to match a full 2-row gap (~11mm total)
+            }
             doc.setFont("helvetica", "bold");
             doc.setFontSize(11.5);
             doc.setTextColor(15, 23, 42);
