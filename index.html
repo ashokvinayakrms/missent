@@ -1622,9 +1622,7 @@
         const bagCount = (rec.bagClosures || []).length;
         const bagSum = (rec.bagClosures || []).reduce((acc, b) => acc + (parseInt(b.count, 10) || 0), 0);
 
-        const cor = bagCount > 0 ? bagSum : (parseInt(rec.correct, 10) || 0);
-        const wrg = loggedCount > 0 ? loggedCount : (parseInt(rec.wrong, 10) || 0);
-        const tot = (bagCount > 0 || loggedCount > 0) ? (cor + wrg) : (parseInt(rec.total, 10) || (cor + wrg));
+        const { tot, cor, wrg } = getComputedOfficeCounts(idx);
         const pct = tot > 0 ? ((wrg / tot) * 100).toFixed(2) + "%" : "0.00%";
         const hasMismatch = loggedCount > 0 && loggedCount !== wrg;
 
@@ -1681,42 +1679,7 @@
 
       rec[field] = rawVal === "" ? "" : String(Math.max(0, parseInt(rawVal, 10) || 0));
 
-      const totNum = parseInt(rec.total, 10);
-      const corNum = parseInt(rec.correct, 10);
-      const wrgNum = parseInt(rec.wrong, 10);
-
-      // Auto-reconcile the third number when two are entered
-      if (field === "total" && !isNaN(totNum)) {
-        if (!isNaN(corNum) && totNum >= corNum) {
-          rec.wrong = String(totNum - corNum);
-        } else if (!isNaN(wrgNum) && totNum >= wrgNum) {
-          rec.correct = String(totNum - wrgNum);
-        }
-      } else if (field === "correct" && !isNaN(corNum)) {
-        if (!isNaN(totNum) && totNum >= corNum) {
-          rec.wrong = String(totNum - corNum);
-        } else if (!isNaN(wrgNum)) {
-          rec.total = String(corNum + wrgNum);
-        }
-      } else if (field === "wrong" && !isNaN(wrgNum)) {
-        if (!isNaN(totNum) && totNum >= wrgNum) {
-          rec.correct = String(totNum - wrgNum);
-        } else if (!isNaN(corNum)) {
-          rec.total = String(corNum + wrgNum);
-        }
-      }
-
-      // Sync row DOM inputs and percentage cell without losing focus
-      const rowInputs = document.querySelectorAll(`.summary-num-input[data-idx="${idx}"]`);
-      rowInputs.forEach(inp => {
-        const f = inp.dataset.field;
-        if (inp !== e.target) {
-          inp.value = rec[f];
-        }
-      });
-
-      const finalTot = parseInt(rec.total, 10) || 0;
-      const finalWrg = parseInt(rec.wrong, 10) || 0;
+      const { tot: finalTot, wrg: finalWrg } = getComputedOfficeCounts(idx);
       const pctCell = document.getElementById(`rowPct_${idx}`);
       if (pctCell) {
         pctCell.textContent = finalTot > 0 ? ((finalWrg / finalTot) * 100).toFixed(2) + "%" : "0.00%";
@@ -3587,10 +3550,14 @@
         bagClosures: mergeList(b.bagClosures, l.bagClosures, r.bagClosures)
       };
       const inSync = o => (parseInt(o.wrong, 10) || 0) === o.articles.length;
-      if (inSync(l) || inSync(r)) {
+      if (inSync(l) && inSync(r)) {
         m.wrong = m.articles.length > 0 ? String(m.articles.length) : m.wrong;
       }
-      if (m.bagClosures.length > 0) {
+      const bagsInSync = o => {
+        const sum = o.bagClosures.reduce((a, x) => a + (parseInt(x.count, 10) || 0), 0);
+        return (parseInt(o.correct, 10) || 0) === sum;
+      };
+      if (m.bagClosures.length > 0 && bagsInSync(l) && bagsInSync(r)) {
         const sum = m.bagClosures.reduce((a, x) => a + (parseInt(x.count, 10) || 0), 0);
         m.correct = sum > 0 ? String(sum) : "";
       }
