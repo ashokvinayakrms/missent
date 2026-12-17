@@ -1668,7 +1668,18 @@
 
       tbody.querySelectorAll(".summary-num-input").forEach(input => {
         input.addEventListener("input", handleSummaryInputChange);
+        input.addEventListener("change", flushSummarySave);
+        input.addEventListener("blur", flushSummarySave);
       });
+    }
+
+    let summarySaveTimer = null;
+    function flushSummarySave() {
+      if (summarySaveTimer) {
+        clearTimeout(summarySaveTimer);
+        summarySaveTimer = null;
+        saveCurrentDataset();
+      }
     }
 
     function handleSummaryInputChange(e) {
@@ -1679,14 +1690,26 @@
 
       rec[field] = rawVal === "" ? "" : String(Math.max(0, parseInt(rawVal, 10) || 0));
 
+      if (field === "correct" || field === "wrong") {
+        const { cor, wrg } = getComputedOfficeCounts(idx);
+        const newTot = cor + wrg;
+        rec.total = String(newTot);
+        const totInput = document.querySelector(`.summary-num-input[data-idx="${idx}"][data-field="total"]`);
+        if (totInput) totInput.value = rec.total;
+      }
+
       const { tot: finalTot, wrg: finalWrg } = getComputedOfficeCounts(idx);
       const pctCell = document.getElementById(`rowPct_${idx}`);
       if (pctCell) {
         pctCell.textContent = finalTot > 0 ? ((finalWrg / finalTot) * 100).toFixed(2) + "%" : "0.00%";
       }
 
-      saveCurrentDataset();
       updateTotalsAndKPIs();
+      if (summarySaveTimer) clearTimeout(summarySaveTimer);
+      summarySaveTimer = setTimeout(() => {
+        summarySaveTimer = null;
+        saveCurrentDataset();
+      }, 650);
     }
 
     function getComputedOfficeCounts(idx) {
@@ -3584,10 +3607,14 @@
             const data = snap.data();
             if (data && data.records) {
               baseByKey[docKey] = cloneJSON(normalizeAll(data.records));
-              isRemoteApplying = true;
-              applyParsedRecords(data.records);
-              renderAll();
-              isRemoteApplying = false;
+              const activeEl = document.activeElement;
+              const isEditingSummary = activeEl && activeEl.classList && activeEl.classList.contains("summary-num-input");
+              if (!isEditingSummary) {
+                isRemoteApplying = true;
+                applyParsedRecords(data.records);
+                renderAll();
+                isRemoteApplying = false;
+              }
             }
           }
           updateSyncStatusUI("Cloud Synced", true);
@@ -3651,12 +3678,16 @@
         updateSyncStatusUI("Cloud Synced", true);
 
         if (mergedNotice) {
-          showToast("Another PC changed the same office at the same time. Both sets of changes were merged.", "info");
-          if (typeof getStorageKey === "function" && getStorageKey() === docKey) {
-            isRemoteApplying = true;
-            applyParsedRecords(finalRecords);
-            renderAll();
-            isRemoteApplying = false;
+          const activeEl = document.activeElement;
+          const isEditingSummary = activeEl && activeEl.classList && activeEl.classList.contains("summary-num-input");
+          if (!isEditingSummary) {
+            showToast("Another PC changed the same office at the same time. Both sets of changes were merged.", "info");
+            if (typeof getStorageKey === "function" && getStorageKey() === docKey) {
+              isRemoteApplying = true;
+              applyParsedRecords(finalRecords);
+              renderAll();
+              isRemoteApplying = false;
+            }
           }
         }
       } catch (err) {
