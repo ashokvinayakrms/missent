@@ -375,6 +375,12 @@
             <span class="text-slate-500">Wrong %:</span>
             <strong id="kpiPct" class="text-navy-800 ml-1">0.00%</strong>
           </div>
+          <label for="importSummaryTxtInput" title="Import Correct & Wrong counts from a .txt file"
+            class="cursor-pointer inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-navy-800 hover:bg-navy-900 text-white shadow-xs transition">
+            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+            <span>Import TXT</span>
+            <input type="file" id="importSummaryTxtInput" accept=".txt,text/plain" class="hidden" />
+          </label>
         </div>
       </div>
 
@@ -3406,6 +3412,84 @@
       }
     }
 
+    function handleSummaryTxtImport(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const text = String(ev.target.result || "");
+          const lines = text.split(/\r?\n/);
+          const offices = MASTER_OFFICES[state.category];
+          let updatedCount = 0;
+          let skippedLines = [];
+
+          const findOfficeIndex = (token) => {
+            const clean = token.trim().toUpperCase();
+            if (!clean) return -1;
+            // Match by exact 6-digit PIN code first
+            if (/^\d{6}$/.test(clean)) {
+              return offices.findIndex(o => o.pincode === clean);
+            }
+            // Match by exact name or partial office name
+            let idx = offices.findIndex(o => o.name.toUpperCase() === clean);
+            if (idx >= 0) return idx;
+            return offices.findIndex(o => o.name.toUpperCase().includes(clean));
+          };
+
+          lines.forEach(rawLine => {
+            const line = rawLine.trim();
+            if (!line || line.startsWith("#") || line.startsWith("//")) return;
+
+            // Split by comma, tab, or pipe
+            const parts = line.split(/[\t,|]+/).map(p => p.trim()).filter(p => p !== "");
+            if (parts.length < 3) return;
+
+            // Skip header row if present
+            if (/^(PIN|PINCODE|OFFICE|SL)/i.test(parts[0]) && isNaN(parseInt(parts[1], 10))) return;
+
+            const officeIdx = findOfficeIndex(parts[0]);
+            const corVal = parseInt(parts[1], 10);
+            const wrgVal = parseInt(parts[2], 10);
+
+            if (officeIdx < 0 || isNaN(corVal) || isNaN(wrgVal)) {
+              skippedLines.push(line);
+              return;
+            }
+
+            const cor = Math.max(0, corVal);
+            const wrg = Math.max(0, wrgVal);
+            const rec = state.records[officeIdx];
+            rec.correct = String(cor);
+            rec.wrong = String(wrg);
+            rec.total = String(cor + wrg);
+            updatedCount++;
+          });
+
+          if (updatedCount === 0) {
+            showToast("No matching offices found in TXT file. Check PIN codes and format.", "warning");
+            return;
+          }
+
+          flushSummarySave();
+          saveCurrentDataset();
+          renderSummaryTable();
+          updateTotalsAndKPIs();
+
+          if (skippedLines.length > 0) {
+            showToast(`Imported ${updatedCount} office(s). Skipped ${skippedLines.length} unmatched line(s).`, "warning");
+          } else {
+            showToast(`Imported Correct & Wrong counts for ${updatedCount} office(s) from TXT.`, "success");
+          }
+        } catch (err) {
+          showToast("Failed to read TXT file: " + err.message, "error");
+        } finally {
+          e.target.value = "";
+        }
+      };
+      reader.readAsText(file);
+    }
+
     function initPortal() {
       applyCustomAppIcons();
       setupRegisterSearchAndDuplicateHint();
@@ -3466,6 +3550,8 @@
 
       if (exportJsonBtn) exportJsonBtn.addEventListener("click", downloadJsonBackup);
       if (importJsonInput) importJsonInput.addEventListener("change", handleJsonRestore);
+      const importSummaryTxtInput = document.getElementById("importSummaryTxtInput");
+      if (importSummaryTxtInput) importSummaryTxtInput.addEventListener("change", handleSummaryTxtImport);
 
       if (articleInput) {
         ["input", "change", "blur"].forEach(evt => {
